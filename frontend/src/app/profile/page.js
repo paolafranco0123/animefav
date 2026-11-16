@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { statsAPI, puntuacionesAPI, authAPI } from '@/lib/api';
+import { statsAPI, puntuacionesAPI, authAPI, jikanAPI } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { Clock, Tv, Star, TrendingUp, Loader2, User, Mail, Pencil, X } from 'lucide-react';
 import Link from 'next/link';
@@ -34,17 +34,19 @@ function AvatarModal({ onClose, onSelect }) {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
 
-  const { data: personajes, isLoading } = useQuery({
+  // Los personajes se piden a nuestro backend, que los cachea en Redis
+  // y sigue respondiendo con datos guardados si Jikan está caído.
+  const { data: personajes, isLoading, isError, refetch } = useQuery({
     queryKey: ['avatar-personajes', animeActivo.mal_id],
     queryFn: async () => {
-      const res = await fetch(`https://api.jikan.moe/v4/anime/${animeActivo.mal_id}/characters`);
-      const data = await res.json();
-      return data.data?.filter(c =>
+      const res = await jikanAPI.getCharacters(animeActivo.mal_id);
+      return res.data.data?.filter(c =>
         c.character?.images?.jpg?.image_url &&
         !c.character.images.jpg.image_url.includes('questionmark')
       ) || [];
     },
-    staleTime: Infinity
+    staleTime: Infinity,
+    retry: 1,
   });
 
 
@@ -140,6 +142,19 @@ function AvatarModal({ onClose, onSelect }) {
           {isLoading ? (
             <div className="flex justify-center py-12">
               <Loader2 size={28} className="text-rose-500 animate-spin" />
+            </div>
+          ) : isError ? (
+            <div className="text-center py-10">
+              <p className="text-gray-300 text-sm">No se pudieron cargar los personajes ahora mismo.</p>
+              <button
+                onClick={() => refetch()}
+                className="mt-3 text-sm text-rose-400 hover:text-rose-300 hover:underline"
+              >
+                Reintentar
+              </button>
+              <p className="text-gray-500 text-xs mt-3">
+                Mientras tanto, puedes usar la pestaña «Subir foto».
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 max-h-80 overflow-y-auto pr-1">

@@ -63,6 +63,7 @@ export const jikanAPI = {
   search: (query, page = 1, filters = {}) => 
     api.get('/jikan/search', { params: { query, page, ...filters } }),
   getById: (malId) => api.get(`/jikan/anime/${malId}`),
+  getCharacters: (malId) => api.get(`/jikan/anime/${malId}/characters`),
   getTop: (page = 1) => api.get(`/jikan/top?page=${page}`),
   getCurrentSeason: () => api.get('/jikan/season/now'),
   getGenres: () => api.get('/jikan/genres'),

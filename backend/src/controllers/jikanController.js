@@ -1,6 +1,17 @@
 const JikanService = require('../services/jikanService');
 const Anime = require('../models/Anime');
 
+// Si Jikan está caído respondemos 503/429 con un mensaje claro; cualquier otro fallo es un 500.
+const sendError = (res, error, mensaje) => {
+  if (error.name === 'JikanUnavailableError') {
+    return res.status(error.status).json({
+      error: 'El servicio de anime no está disponible ahora mismo. Inténtalo en unos minutos.',
+      code: 'JIKAN_UNAVAILABLE',
+    });
+  }
+  return res.status(500).json({ error: mensaje });
+};
+
 const searchAnime = async (req, res) => {
   try {
     const { query, page = 1, limit = 25, type, status, min_score, genres, order_by, sort } = req.query;
@@ -8,7 +19,7 @@ const searchAnime = async (req, res) => {
     res.json({ data: result.data, pagination: result.pagination });
   } catch (error) {
     console.error('Error en searchAnime:', error);
-    res.status(500).json({ error: 'Error al buscar animes' });
+    sendError(res, error, 'Error al buscar animes');
   }
 };
 
@@ -21,7 +32,18 @@ const getAnimeById = async (req, res) => {
     res.json(anime);
   } catch (error) {
     console.error('Error en getAnimeById:', error);
-    res.status(500).json({ error: 'Error al obtener anime' });
+    sendError(res, error, 'Error al obtener anime');
+  }
+};
+
+const getCharacters = async (req, res) => {
+  try {
+    const { malId } = req.params;
+    const personajes = await JikanService.getCharacters(malId);
+    res.json({ data: personajes });
+  } catch (error) {
+    console.error('Error en getCharacters:', error.message);
+    sendError(res, error, 'Error al obtener personajes');
   }
 };
 
@@ -32,7 +54,7 @@ const getTopAnime = async (req, res) => {
     res.json({ data: result.data, pagination: result.pagination });
   } catch (error) {
     console.error('Error en getTopAnime:', error);
-    res.status(500).json({ error: 'Error al obtener top animes' });
+    sendError(res, error, 'Error al obtener top animes');
   }
 };
 
@@ -43,7 +65,7 @@ const getCurrentSeason = async (req, res) => {
     res.json({ data: result.data, pagination: result.pagination });
   } catch (error) {
     console.error('Error en getCurrentSeason:', error);
-    res.status(500).json({ error: 'Error al obtener temporada actual' });
+    sendError(res, error, 'Error al obtener temporada actual');
   }
 };
 
@@ -53,7 +75,7 @@ const getGenres = async (req, res) => {
     res.json(genres);
   } catch (error) {
     console.error('Error en getGenres:', error);
-    res.status(500).json({ error: 'Error al obtener géneros' });
+    sendError(res, error, 'Error al obtener géneros');
   }
 };
 
@@ -95,7 +117,7 @@ const importAnime = async (req, res) => {
 
   } catch (error) {
     console.error('Error en importAnime:', error);
-    res.status(500).json({ error: 'Error al importar anime' });
+    sendError(res, error, 'Error al importar anime');
   }
 };
 
@@ -140,12 +162,13 @@ const getCalendario = async (req, res) => {
 
   } catch (error) {
     console.error('Error en getCalendario:', error);
-    res.status(500).json({ error: 'Error al obtener calendario de emisiones' });
+    sendError(res, error, 'Error al obtener calendario de emisiones');
   }
 };
 module.exports = {
   searchAnime,
   getAnimeById,
+  getCharacters,
   getTopAnime,
   getCurrentSeason,
   getGenres,

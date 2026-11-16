@@ -5,6 +5,7 @@ const authMiddleware = require('../middleware/auth');
 
 // Rutas públicas (sin autenticación)
 router.get('/search', jikanController.searchAnime);
+router.get('/anime/:malId/characters', jikanController.getCharacters);
 router.get('/anime/:malId', jikanController.getAnimeById);
 router.get('/top', jikanController.getTopAnime);
 router.get('/season/now', jikanController.getCurrentSeason);
