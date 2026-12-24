@@ -1,5 +1,4 @@
 const cloudinary = require('cloudinary').v2;
-const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const multer = require('multer');
 
 cloudinary.config({
@@ -8,14 +7,26 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-const storage = new CloudinaryStorage({
-  cloudinary,
-  params: {
-    folder: 'animefav/avatars',
-    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
-    transformation: [{ width: 200, height: 200, crop: 'fill' }],
+const OPCIONES_AVATAR = {
+  folder: 'animefav/avatars',
+  allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+  transformation: [{ width: 200, height: 200, crop: 'fill' }],
+};
+
+// Almacén de Multer que envía el archivo directamente a Cloudinary, sin guardarlo en disco.
+const storage = {
+  _handleFile(req, file, cb) {
+    const subida = cloudinary.uploader.upload_stream(OPCIONES_AVATAR, (error, resultado) => {
+      if (error) return cb(new Error(`Cloudinary: ${error.message}`));
+      cb(null, { path: resultado.secure_url, size: resultado.bytes, filename: resultado.public_id });
+    });
+    file.stream.pipe(subida);
   },
-});
+  // Multer la llama si la petición falla después de haber subido el archivo.
+  _removeFile(req, file, cb) {
+    cloudinary.uploader.destroy(file.filename, { invalidate: true }).then(() => cb(null), cb);
+  },
+};
 
 const MAX_AVATAR_MB = 10;
 const TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'];
