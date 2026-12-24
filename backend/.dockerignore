@@ -1,6 +1,7 @@
 node_modules
 npm-debug.log
-.env
+# Ningun .env entra en la imagen: las variables llegan con env_file (docker-compose.yml)
+.env*
 .git
 .gitignore
 README.md

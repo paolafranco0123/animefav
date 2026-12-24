@@ -58,21 +58,23 @@ git clone https://github.com/paolafranco0123/animefav.git
 cd animefav
 ```
 
-**2. Crea el archivo `.env` en la raíz (copia `.env.example` y rellena los valores):**
+**2. Crea los dos archivos de configuración:**
+
+`.env` en la raíz, con los datos que usa Docker Compose para MySQL y Redis:
 ```env
-DB_HOST=db
 DB_USER=animefav_user
 DB_PASS=tu_password
 DB_NAME=animefav_db
 DB_ROOT_PASSWORD=tu_root_password
 REDIS_PASSWORD=tu_password_de_redis
-JWT_SECRET=genera_uno_aleatorio_de_minimo_32_caracteres
-RESEND_API_KEY=tu_api_key_de_resend
-CLOUDINARY_CLOUD_NAME=tu_cloud_name
-CLOUDINARY_API_KEY=tu_api_key
-CLOUDINARY_API_SECRET=tu_api_secret
-NODE_ENV=development
 ```
+
+`backend/.env.development`, con la configuración del backend. Cópialo de `backend/.env.example` y rellena los valores (`DB_*` y `REDIS_PASSWORD`, iguales que en la raíz):
+```bash
+cp backend/.env.example backend/.env.development
+```
+
+Ninguno de los dos se sube a Git ni se copia dentro de la imagen de Docker.
 
 **3. Levanta el backend (MySQL + Redis + API):**
 ```bash

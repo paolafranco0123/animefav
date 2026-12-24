@@ -48,6 +48,10 @@ services:
     restart: unless-stopped
     ports:
       - "3001:3000"
+    # Secretos y configuración propia del backend (JWT, correo, Cloudinary...).
+    env_file:
+      - ./backend/.env.development
+    # Valores que comparte con los otros servicios; tienen prioridad sobre env_file.
     environment:
       PORT: 3000
       DB_HOST: db
@@ -55,14 +59,9 @@ services:
       DB_PASS: ${DB_PASS}
       DB_NAME: ${DB_NAME}
       DATABASE_URL: mysql://${DB_USER}:${DB_PASS}@db:3306/${DB_NAME}
-      JWT_SECRET: ${JWT_SECRET}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
-      RESEND_API_KEY: ${RESEND_API_KEY}
-      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
-      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
-      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
       NODE_ENV: development
     entrypoint: ["/bin/sh", "entrypoint.sh"]
     depends_on:
