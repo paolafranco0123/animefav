@@ -1,0 +1,85 @@
+// Validación de listas y del catálogo de animes.
+const request = require('supertest');
+const jwt = require('jsonwebtoken');
+const app = require('../src/app');
+const db = require('../src/config/database');
+
+const email = `listas_${Date.now()}@animefav.test`;
+let userId;
+let animeId;
+let listaId;
+
+const conSesion = (peticion) =>
+  peticion.set('Authorization', `Bearer ${jwt.sign({ id: userId, rol: 'admin' }, process.env.JWT_SECRET)}`);
+
+const prepararDatos = async () => {
+  const insertar = async (sql, valores) => (await db.execute(sql, valores))[0].insertId;
+  userId = await insertar('INSERT INTO Usuario (nombre, email, password, rol) VALUES (?, ?, ?, ?)', ['Prueba', email, 'x', 'admin']);
+  animeId = await insertar('INSERT INTO Anime (titulo, descripcion, num_episodios) VALUES (?, ?, ?)', [email, 'Original', 12]);
+  listaId = await insertar('INSERT INTO Lista (nombre, id_usuario) VALUES (?, ?)', ['Prueba', userId]);
+  await insertar('INSERT INTO Lista_Anime (id_lista, id_anime) VALUES (?, ?)', [listaId, animeId]);
+};
+
+const borrarDatos = async () => {
+  await db.execute('DELETE FROM Usuario WHERE email = ?', [email]);
+  await db.execute('DELETE FROM Anime WHERE titulo = ?', [email]);
+};
+
+describe('Validación de listas y animes', () => {
+  beforeAll(prepararDatos);
+  afterAll(async () => {
+    await borrarDatos();
+    await db.end();
+  });
+
+  const crearLista = (datos) => conSesion(request(app).post('/api/listas')).send(datos);
+  const editarAnime = (datos) => conSesion(request(app).put(`/api/animes/${animeId}`)).send(datos);
+  const leerAnime = async () => (await db.execute('SELECT * FROM Anime WHERE id_anime = ?', [animeId]))[0][0];
+
+  it('crea una lista sin color usando el gris por defecto', async () => {
+    const res = await crearLista({ nombre: '  Favoritos  ' });
+    expect(res.status).toBe(201);
+    const [filas] = await db.execute('SELECT nombre, color FROM Lista WHERE id_lista = ?', [res.body.listaId]);
+    expect(filas).toEqual([{ nombre: 'Favoritos', color: 'gray' }]);
+  });
+
+  it.each([
+    ['sin nombre', {}],
+    ['nombre en blanco', { nombre: '   ' }],
+    ['nombre de más de 100 caracteres', { nombre: 'a'.repeat(101) }],
+    ['nombre que no es texto', { nombre: 5 }],
+    ['color desconocido', { nombre: 'Otra', color: 'url(x)' }],
+  ])('rechaza con 400 una lista: %s', async (_caso, datos) => {
+    expect((await crearLista(datos)).status).toBe(400);
+  });
+
+  it('rechaza con 400 renombrar una lista en blanco', async () => {
+    expect((await conSesion(request(app).put(`/api/listas/${listaId}`)).send({ nombre: ' ' })).status).toBe(400);
+  });
+
+  it('edita solo los campos enviados de un anime', async () => {
+    expect((await editarAnime({ num_episodios: 24 })).status).toBe(200);
+    expect(await leerAnime()).toMatchObject({ titulo: email, descripcion: 'Original', num_episodios: 24 });
+  });
+
+  it('permite vaciar un campo opcional', async () => {
+    expect((await editarAnime({ descripcion: null })).status).toBe(200);
+    expect((await leerAnime()).descripcion).toBeNull();
+  });
+
+  it.each([
+    ['sin ningún campo', {}],
+    ['solo con campos desconocidos', { id_anime: 5 }],
+    ['con el título en blanco', { titulo: ' ' }],
+    ['con episodios negativos', { num_episodios: -1 }],
+    ['con una fecha incorrecta', { fecha_estreno: 'ayer' }],
+    ['con una portada que no es una URL web', { imagen_portada: 'javascript:alert(1)' }],
+  ])('rechaza con 400 editar un anime %s', async (_caso, datos) => {
+    expect((await editarAnime(datos)).status).toBe(400);
+  });
+
+  it('crea un anime solo con el título', async () => {
+    const res = await conSesion(request(app).post('/api/animes')).send({ titulo: email });
+    expect(res.status).toBe(201);
+  });
+});

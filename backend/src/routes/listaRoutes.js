@@ -4,15 +4,16 @@ const listaController = require('../controllers/listaController');
 const authMiddleware = require('../middleware/auth');
 const validar = require('../middleware/validar');
 const { progreso } = require('../validation/valores');
+const { crearLista, editarLista } = require('../validation/listas');
 
 // Todas las rutas requieren autenticación
 router.use(authMiddleware);
 
 // Rutas de listas
 router.get('/', listaController.getUserLists);
-router.post('/', listaController.createList);
+router.post('/', validar({ body: crearLista }), listaController.createList);
 router.get('/:id', listaController.getListById);
-router.put('/:id', listaController.updateList);
+router.put('/:id', validar({ body: editarLista }), listaController.updateList);
 router.delete('/:id', listaController.deleteList);
 
 // Rutas de animes en listas

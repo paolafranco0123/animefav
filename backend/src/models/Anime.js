@@ -59,26 +59,15 @@ static async getAll(limit = 50, offset = 0) {
     return rows;
   }
   
-  // Actualizar anime
+  // Actualizar solo los campos recibidos
   static async update(id, animeData) {
-    const { titulo, descripcion, fecha_estreno, num_episodios, edad_recomendada, imagen_portada } = animeData;
-    
-    const query = `
-      UPDATE Anime 
-      SET titulo = ?, descripcion = ?, fecha_estreno = ?, 
-          num_episodios = ?, edad_recomendada = ?, imagen_portada = ?
-      WHERE id_anime = ?
-    `;
-    
-    const [result] = await db.execute(query, [
-      titulo, 
-      descripcion, 
-      fecha_estreno, 
-      num_episodios, 
-      edad_recomendada, 
-      imagen_portada,
-      id
-    ]);
+    const EDITABLES = ['titulo', 'descripcion', 'fecha_estreno', 'num_episodios', 'edad_recomendada', 'imagen_portada'];
+    const campos = EDITABLES.filter((campo) => animeData[campo] !== undefined);
+
+    const [result] = await db.execute(
+      `UPDATE Anime SET ${campos.map((campo) => `${campo} = ?`).join(', ')} WHERE id_anime = ?`,
+      [...campos.map((campo) => animeData[campo]), id]
+    );
     
     return result.affectedRows;
   }

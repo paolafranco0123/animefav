@@ -20,10 +20,6 @@ const createList = async (req, res) => {
     const userId = req.user.id;
     const { nombre, color } = req.body;
 
-    if (!nombre) {
-      return res.status(400).json({ error: 'El nombre de la lista es obligatorio' });
-    }
-    
     const listaId = await Lista.create(userId, nombre, color);
     
     res.status(201).json({
@@ -64,10 +60,6 @@ const updateList = async (req, res) => {
     const userId = req.user.id;
     const { id } = req.params;
     const { nombre } = req.body;
-    
-    if (!nombre) {
-      return res.status(400).json({ error: 'El nombre es obligatorio' });
-    }
     
     const affectedRows = await Lista.update(id, userId, nombre);
     

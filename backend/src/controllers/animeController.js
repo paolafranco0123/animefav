@@ -51,10 +51,6 @@ const createAnime = async (req, res) => {
   try {
     const animeData = req.body;
     
-    if (!animeData.titulo) {
-      return res.status(400).json({ error: 'El título es obligatorio' });
-    }
-    
     const animeId = await Anime.create(animeData);
     
     res.status(201).json({
