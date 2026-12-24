@@ -21,6 +21,9 @@ const REQUIRED_VARS_PRODUCTION = ['RESEND_API_KEY'];
 // En desarrollo, el correo se envía a Mailtrap (sandbox, no sale de ahí).
 const REQUIRED_VARS_DEVELOPMENT = ['MAIL_HOST', 'MAIL_PORT', 'MAIL_USER', 'MAIL_PASS'];
  
+// Un secreto corto se puede adivinar por fuerza bruta y permitiría falsificar tokens de admin.
+const JWT_SECRET_MIN = 32;
+
 function validateEnv() {
   const faltantes = REQUIRED_VARS_COMUNES.filter((key) => !process.env[key]);
  
@@ -40,6 +43,12 @@ function validateEnv() {
     process.exit(1);
   }
  
+  if (process.env.JWT_SECRET.length < JWT_SECRET_MIN) {
+    console.error(`❌ JWT_SECRET debe tener al menos ${JWT_SECRET_MIN} caracteres. Genera uno con:`);
+    console.error(`   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`);
+    process.exit(1);
+  }
+
   console.log(`✅ Variables de entorno validadas (entorno: ${process.env.NODE_ENV})`);
 }
  

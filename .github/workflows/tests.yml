@@ -45,7 +45,7 @@ jobs:
       DB_PASS: animefav_password
       DB_NAME: animefav_test
       DATABASE_URL: mysql://animefav_user:animefav_password@127.0.0.1:3306/animefav_test
-      JWT_SECRET: test_secret_solo_para_ci
+      JWT_SECRET: test_secret_solo_para_ci_no_usar_en_produccion
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: 6379
       FRONTEND_URL: http://localhost:3000
