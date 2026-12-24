@@ -34,13 +34,15 @@ model Anime {
   numEpisodios    Int?            @default(0) @map("num_episodios")
   edadRecomendada String?         @map("edad_recomendada") @db.VarChar(50)
   imagenPortada   String?         @map("imagen_portada") @db.VarChar(500)
-  malId           Int?            @unique(map: "mal_id") @map("mal_id")
+  malId           Int?            @map("mal_id")
+  anilistId       Int?            @unique(map: "anilist_id") @map("anilist_id")
   generos         AnimeGenero[]
   listas          ListaAnime[]
   puntuaciones    Puntuacion[]
   recomendaciones Recomendacion[]
   resenias        Resenia[]
 
+  @@index([malId], map: "mal_id")
   @@map("Anime")
 }
 
