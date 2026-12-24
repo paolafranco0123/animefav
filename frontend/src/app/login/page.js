@@ -5,19 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import toast from 'react-hot-toast';
 
-const ANIME_IMAGES = [
-  'https://myanimelist.net/images/anime/1171/109222.jpg', // jujustu
-  'https://cdn.myanimelist.net/images/anime/1208/94745l.jpg', // fullmetal
-  'https://cdn.myanimelist.net/images/anime/1286/99889l.jpg', // kimetsu
-   'https://myanimelist.net/images/anime/1258/126929.jpg', // blue lock
-  'https://myanimelist.net/images/anime/5/20871.jpg', // one piece 
-  'https://myanimelist.net/images/anime/1500/139931.jpg', // shangrila
-  'https://cdn.myanimelist.net/images/anime/1517/100633l.jpg',//
-  'https://cdn.myanimelist.net/images/anime/1079/138100l.jpg', // death note
-  'https://cdn.myanimelist.net/images/anime/1337/99013l.jpg' // hunter
- 
-
-];
+const ANIME_IMAGES = ['jujutsu', 'fullmetal', 'kimetsu', 'blue-lock', 'one-piece', 'shangri-la', 'shingeki', 'death-note', 'hunter']
+  .map((nombre) => `/login/${nombre}.jpg`);
 
 export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
