@@ -23,7 +23,7 @@ export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
 const [loading, setLoading] = useState(false);
 const [registroExitoso, setRegistroExitoso] = useState(false);  // ← aquí
-const [form, setForm] = useState({ nombre: '', email: '', password: '', fecha_nacimiento: 'null' });
+const [form, setForm] = useState({ nombre: '', email: '', password: '', fecha_nacimiento: '' });
   const { login, register } = useAuth();
   const router = useRouter();
 

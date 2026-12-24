@@ -3,14 +3,16 @@ const router = express.Router();
 const userController = require('../controllers/userController');
 const authMiddleware = require('../middleware/auth');
 const { uploadAvatarFile } = require('../config/cloudinary');
+const validar = require('../middleware/validar');
+const esquemas = require('../validation/usuarios');
 const { loginLimiter, registerLimiter } = require('../middleware/rateLimit');
 
 router.post('/avatar/upload', authMiddleware, uploadAvatarFile, userController.uploadAvatar);
-router.post('/register', registerLimiter, userController.register);
-router.post('/login', loginLimiter, userController.login);
+router.post('/register', registerLimiter, validar({ body: esquemas.registro }), userController.register);
+router.post('/login', loginLimiter, validar({ body: esquemas.login }), userController.login);
 router.get('/verify/:token', userController.verifyEmail);
 router.get('/profile', authMiddleware, userController.getProfile);
 router.put('/avatar', authMiddleware, userController.updateAvatar);
-router.put('/profile', authMiddleware, userController.updateProfile);
+router.put('/profile', authMiddleware, validar({ body: esquemas.perfil }), userController.updateProfile);
 
 module.exports = router;

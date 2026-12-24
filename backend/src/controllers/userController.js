@@ -5,9 +5,6 @@ const { sendVerificationEmail } = require('../services/emailService');
 const register = async (req, res) => {
   try {
     const { nombre, email, password, fecha_nacimiento } = req.body;
-    if (!nombre || !email || !password) {
-      return res.status(400).json({ error: 'Faltan datos obligatorios' });
-    }
     const existingUser = await User.findByEmail(email);
     if (existingUser) {
       return res.status(400).json({ error: 'El email ya esta registrado' });
@@ -45,9 +42,6 @@ const verifyEmail = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email y password son requeridos' });
-    }
     const user = await User.findByEmail(email);
     if (!user) {
       return res.status(401).json({ error: 'Credenciales invalidas' });
@@ -124,12 +118,9 @@ const updateProfile = async (req, res) => {
   try {
     const userId = req.user.id;
     const { nombre } = req.body;
-    if (!nombre || nombre.trim().length < 2) {
-      return res.status(400).json({ error: 'El nombre debe tener al menos 2 caracteres' });
-    }
     const currentUser = await User.findById(userId);
     await User.update(userId, {
-      nombre: nombre.trim(),
+      nombre,
       email: currentUser.email,
       fecha_nacimiento: currentUser.fecha_nacimiento
     });
