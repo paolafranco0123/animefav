@@ -5,6 +5,7 @@ const { sendVerificationEmail } = require('../services/emailService');
 const register = async (req, res) => {
   try {
     const { nombre, email, password, fecha_nacimiento } = req.body;
+    await User.deleteExpiredUnverified(email);
     const existingUser = await User.findByEmail(email);
     if (existingUser) {
       return res.status(400).json({ error: 'El email ya esta registrado' });

@@ -5,6 +5,9 @@ const crypto = require('crypto');
 // Se compara con este hash cuando la cuenta no existe, para tardar lo mismo.
 const HASH_FICTICIO = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
 
+// Validez del enlace de verificación; el correo también lo indica.
+const HORAS_VERIFICACION = 24;
+
 class User {
 
   static async create(userData) {
@@ -22,10 +25,20 @@ class User {
 
 static async verifyEmail(token) {
   const [result] = await db.execute(
-    `UPDATE Usuario SET email_verificado = TRUE, token_verificacion = NULL WHERE token_verificacion = ?`,
+    `UPDATE Usuario SET email_verificado = TRUE, token_verificacion = NULL WHERE token_verificacion = ?
+     AND fecha_registro > NOW() - INTERVAL ${HORAS_VERIFICACION} HOUR`,
     [token]
   );
   return result.affectedRows;
+}
+
+// Libera el email de un registro que nunca se verificó y cuyo enlace ya ha caducado.
+static async deleteExpiredUnverified(email) {
+  await db.execute(
+    `DELETE FROM Usuario WHERE email = ? AND email_verificado = FALSE AND token_verificacion IS NOT NULL
+     AND fecha_registro <= NOW() - INTERVAL ${HORAS_VERIFICACION} HOUR`,
+    [email]
+  );
 }
 
   static async findByEmail(email) {
