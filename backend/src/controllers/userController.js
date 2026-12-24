@@ -13,7 +13,14 @@ const register = async (req, res) => {
       return res.status(400).json({ error: 'El email ya esta registrado' });
     }
     const { userId, token } = await User.create({ nombre, email, password, fecha_nacimiento });
-    await sendVerificationEmail(email, nombre, token);
+    try {
+      await sendVerificationEmail(email, nombre, token);
+    } catch (error) {
+      // Sin correo no se puede verificar la cuenta: se borra para que pueda registrarse de nuevo.
+      console.error('Error enviando el correo de verificación:', error);
+      await User.delete(userId);
+      return res.status(503).json({ error: 'No se ha podido enviar el correo de verificación. Inténtalo de nuevo más tarde.' });
+    }
     res.status(201).json({ message: 'Cuenta creada. Revisa tu email para verificarla.' });
   } catch (error) {
     console.error('Error en register:', error);

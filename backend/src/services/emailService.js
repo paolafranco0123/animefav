@@ -48,12 +48,14 @@ const sendVerificationEmail = async (email, nombre, token) => {
   const html = buildVerificationHtml(nombre, verificationUrl);
 
   if (isProduction) {
-    await resend.emails.send({
+    // Resend no lanza excepciones: devuelve el fallo en "error".
+    const { error } = await resend.emails.send({
       from: 'AnimeFav <noreply@animefav.com>',
       to: email,
       subject: 'Verifica tu cuenta en AnimeFav',
       html,
     });
+    if (error) throw new Error(`Resend: ${error.message}`);
   } else {
     await devTransporter.sendMail({
       from: '"AnimeFav" <noreply@animefav.com>',
