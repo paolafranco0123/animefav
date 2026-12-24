@@ -1,6 +1,5 @@
 const Lista = require('../models/Lista');
 const Anime = require('../models/Anime');
-const JikanService = require('../services/jikanService');
 const importarAnime = require('../services/importarAnime');
 const { responderError } = require('./anilistController');
 
@@ -98,12 +97,12 @@ const deleteList = async (req, res) => {
   }
 };
 
-// Agregar anime a una lista (con importación automática desde Jikan)
+// Agregar anime a una lista (con importación automática desde AniList)
 const addAnimeToList = async (req, res) => {
   try {
     const userId = req.user.id;
     const { id } = req.params;
-    const { animeId, malId, anilistId } = req.body;
+    const { animeId, anilistId } = req.body;
     
     // Verificar que la lista pertenece al usuario
     const lista = await Lista.findById(id, userId);
@@ -112,26 +111,8 @@ const addAnimeToList = async (req, res) => {
     }
     
     let finalAnimeId = animeId;
-    
     if (anilistId && !animeId) finalAnimeId = (await importarAnime(anilistId)).id;
 
-    // Si viene malId (de Jikan), importar el anime primero
-    if (malId && !animeId) {
-      // Verificar si ya existe en nuestra BD
-      const existingAnime = await Anime.findByMalId(malId);
-      
-      if (existingAnime) {
-        finalAnimeId = existingAnime.id_anime;
-      } else {
-        // Obtener datos de Jikan
-        const jikanAnime = await JikanService.getAnimeById(malId);
-        const animeData = JikanService.formatAnimeForDB(jikanAnime);
-        
-        // Guardar en nuestra BD
-        finalAnimeId = await Anime.create(animeData);
-      }
-    }
-    
     const added = await Lista.addAnime(id, finalAnimeId);
     
     if (!added) {

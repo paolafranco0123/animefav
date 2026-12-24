@@ -43,7 +43,7 @@ describe('Identificadores y reseñas', () => {
       ['get', `/api/puntuaciones/animes/${id}/average`],
       ['get', `/api/resenias/${id}`],
       ['get', `/api/resenias/anime/${id}`],
-      ['get', `/api/jikan/anime/${id}`],
+      ['get', `/api/anilist/anime/${id}`],
       ['delete', `/api/admin/resenias/${id}`],
     ];
     const estados = [];
@@ -75,7 +75,7 @@ describe('Identificadores y reseñas', () => {
     expect((await anadir({ animeId: INEXISTENTE })).status).toBe(404);
   });
 
-  it.each([[{}], [{ animeId: 'abc' }], [{ malId: '../top' }], [{ malId: 0 }]])('rechaza con 400 añadir %j', async (datos) => {
+  it.each([[{}], [{ animeId: 'abc' }], [{ anilistId: '../top' }], [{ anilistId: 0 }]])('rechaza con 400 añadir %j', async (datos) => {
     expect((await anadir(datos)).status).toBe(400);
   });
 });

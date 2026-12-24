@@ -59,8 +59,8 @@ describe('Límite de peticiones', () => {
     expect((await intentar()).status).toBe(429);
   });
 
-  it('aplica un límite propio a las rutas de Jikan', async () => {
-    const res = await request(app).get('/api/jikan/calendario');
+  it('aplica un límite propio a las rutas de AniList', async () => {
+    const res = await request(app).get('/api/anilist/calendario');
     expect(res.headers['ratelimit-limit']).toBe('60');
   });
 

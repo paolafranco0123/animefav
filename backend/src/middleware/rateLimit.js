@@ -49,7 +49,6 @@ const registerLimiter = createLimiter({
   message: 'Demasiados intentos de registro. Espera una hora.',
 });
 
-const jikanLimiter = createLimiter({ name: 'jikan', windowMs: MINUTO, limit: 60 });
 const anilistLimiter = createLimiter({ name: 'anilist', windowMs: MINUTO, limit: 60 });
 
-module.exports = { createLimiter, apiLimiter, loginLimiter, registerLimiter, jikanLimiter, anilistLimiter };
+module.exports = { createLimiter, apiLimiter, loginLimiter, registerLimiter, anilistLimiter };

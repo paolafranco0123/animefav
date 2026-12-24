@@ -14,11 +14,11 @@ Soy aficionada al anime y siempre he usado MyAnimeList para llevar el seguimient
 | Tailwind CSS | Estilos | Permite diseñar rápido sin escribir CSS desde cero |
 | Node.js + Express | Backend/API REST | Ligero, rápido y perfecto para APIs. JavaScript en ambos lados del stack |
 | MySQL 8 | Base de datos | Relacional, bien documentada y la más usada en el ciclo |
-| Redis | Caché | Reduce llamadas repetidas a la API de Jikan y mejora el rendimiento |
+| Redis | Caché | Reduce llamadas repetidas a la API de AniList y mejora el rendimiento |
 | JWT | Autenticación | Estándar seguro para APIs REST sin necesidad de sesiones en servidor |
 | Docker + Docker Compose | Infraestructura | Garantiza que el proyecto funciona igual en cualquier máquina |
 | Cloudinary + Multer | Almacenamiento de imágenes | Subida y almacenamiento de avatares en la nube con URL pública persistente |
-| Jikan API | Datos de anime | API pública y gratuita de MyAnimeList, sin necesidad de scraping |
+| AniList API | Datos de anime | API GraphQL oficial y gratuita, sin necesidad de scraping |
 | Jest + Supertest | Testing | Framework de testing estándar para Node.js |
 
 ## ✨ Funcionalidades
@@ -115,7 +115,7 @@ animefav/
 │   │   ├── models/           # Acceso a base de datos
 │   │   ├── routes/           # Definición de rutas
 │   │   ├── middleware/        # Auth JWT, control de roles y optionalAuth
-│   │   ├── services/         # Lógica de negocio (Jikan, email)
+│   │   ├── services/         # Lógica de negocio (AniList, email)
 │   │   └── config/           # Conexiones a BD, Redis y Cloudinary
 │   ├── __tests__/            # Tests con Jest y Supertest
 │   └── server.js             # Punto de entrada
@@ -138,7 +138,7 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 | Tabla | Descripción |
 |---|---|
 | Usuario | Datos de usuario con roles (user/admin), avatar y verificación de email |
-| Anime | Animes importados desde Jikan |
+| Anime | Animes importados desde AniList |
 | Lista | Listas de cada usuario (predeterminadas y personalizadas con color) |
 | Lista_Anime | Relación entre listas y animes con seguimiento de episodios vistos |
 | Puntuacion | Puntuaciones (1-10) de usuarios sobre animes |
@@ -158,7 +158,7 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 
 ## 🚀 Decisiones técnicas
 
-**¿Por qué Redis?** La API de Jikan tiene un límite de 3 peticiones por segundo. Sin caché, cada vez que un usuario visita un anime se hace una llamada a Jikan. Con Redis cacheo los detalles de cada anime durante 24 horas, reduciendo el tiempo de respuesta de ~500ms a <10ms en accesos repetidos y eliminando los errores por rate limiting.
+**¿Por qué Redis?** La API de AniList permite 30 peticiones por minuto (usamos 25 como máximo). Sin caché, cada vez que un usuario visita un anime se haría una llamada a AniList. Con Redis cacheo los detalles de cada anime durante 6 horas, reduciendo el tiempo de respuesta de ~500ms a <10ms en accesos repetidos y eliminando los errores por rate limiting.
 
 **¿Por qué Docker?** Garantiza que el proyecto funciona igual en cualquier máquina. Con un solo `docker-compose up --build` se levantan MySQL, Redis y el backend correctamente configurados y conectados entre sí.
 
@@ -183,7 +183,7 @@ Durante el desarrollo me desesperé porque cambiaba código del backend y al rei
 Al recargar la página el avatar desaparecía y el botón de admin no aparecía aunque el usuario fuera admin. El problema era que al iniciar la app leía los datos del usuario de localStorage, que solo tenía nombre y email del momento del login pero no el avatar ni el rol. Lo resolví haciendo que al iniciar la app siempre llame al backend para obtener el perfil completo y actualizar el estado global.
 
 **Errores de clave foránea al puntuar animes**
-Al intentar puntuar un anime que nunca había abierto antes, el backend fallaba porque intentaba guardar la puntuación con un `id_anime` que no existía en mi base de datos local. Diseñé un sistema de importación automática: antes de cualquier operación, el sistema comprueba si el anime existe en la BD local y si no lo importa automáticamente desde Jikan de forma idempotente.
+Al intentar puntuar un anime que nunca había abierto antes, el backend fallaba porque intentaba guardar la puntuación con un `id_anime` que no existía en mi base de datos local. Diseñé un sistema de importación automática: antes de cualquier operación, el sistema comprueba si el anime existe en la BD local y si no lo importa automáticamente desde AniList de forma idempotente.
 
 **Conflictos al sincronizar con el repositorio del instituto**
 Después de semanas desarrollando por mi cuenta, al intentar sincronizar mi fork con el repo del instituto aparecieron más de 15 archivos en conflicto al mismo tiempo. Tuve que aprender a trabajar con múltiples remotos y a resolver cada conflicto manualmente.

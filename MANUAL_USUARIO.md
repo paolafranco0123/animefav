@@ -37,7 +37,7 @@ También puedes filtrar por tipo (TV, película, OVA) y estado (en emisión, fin
 
 Al entrar en un anime puedes ver:
 - Sinopsis, géneros y información general
-- Puntuación de MyAnimeList
+- Puntuación de AniList
 - Trailer oficial
 - Animes relacionados
 
