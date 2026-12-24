@@ -11,7 +11,7 @@ services:
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASS}
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306" # solo accesible desde este ordenador
     volumes:
       - db_data:/var/lib/mysql
     networks:
