@@ -8,11 +8,6 @@ const rateAnime = async (req, res) => {
     const { animeId } = req.params;
     const { valor } = req.body;
     
-    // Validar que el valor esté entre 1 y 10
-    if (!valor || valor < 1 || valor > 10) {
-      return res.status(400).json({ error: 'La puntuación debe estar entre 1 y 10' });
-    }
-    
     // Verificar que el anime existe
     const anime = await Anime.findById(animeId);
     if (!anime) {

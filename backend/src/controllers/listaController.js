@@ -217,10 +217,6 @@ const updateProgress = async (req, res) => {
     const { id, animeId } = req.params;
     const { episodios_vistos } = req.body;
 
-    if (episodios_vistos === undefined || episodios_vistos < 0) {
-      return res.status(400).json({ error: 'El número de episodios vistos no es válido' });
-    }
-
     // Verificar que la lista pertenece al usuario
     const lista = await Lista.findById(id, userId);
     if (!lista) {

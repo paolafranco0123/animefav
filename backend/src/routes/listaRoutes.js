@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const listaController = require('../controllers/listaController');
 const authMiddleware = require('../middleware/auth');
+const validar = require('../middleware/validar');
+const { progreso } = require('../validation/valores');
 
 // Todas las rutas requieren autenticación
 router.use(authMiddleware);
@@ -17,6 +19,6 @@ router.delete('/:id', listaController.deleteList);
 router.get('/:id/animes', listaController.getListAnimes);
 router.post('/:id/animes', listaController.addAnimeToList);
 router.delete('/:id/animes/:animeId', listaController.removeAnimeFromList);
-router.patch('/:id/animes/:animeId/progress', listaController.updateProgress);
+router.patch('/:id/animes/:animeId/progress', validar({ body: progreso }), listaController.updateProgress);
 
 module.exports = router;
