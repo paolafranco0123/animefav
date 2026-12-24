@@ -43,15 +43,14 @@ const login = async (req, res) => {
   try {
     const { email, password } = req.body;
     const user = await User.findByEmail(email);
-    if (!user) {
+    // La contraseña se comprueba siempre y antes que nada: ni la respuesta ni el
+    // tiempo que tarda deben revelar si la cuenta existe o está sin verificar.
+    const isValidPassword = await User.comparePassword(password, user?.password);
+    if (!user || !isValidPassword) {
       return res.status(401).json({ error: 'Credenciales invalidas' });
     }
     if (!user.email_verificado) {
       return res.status(403).json({ error: 'Debes verificar tu email antes de iniciar sesion' });
-    }
-    const isValidPassword = await User.comparePassword(password, user.password);
-    if (!isValidPassword) {
-      return res.status(401).json({ error: 'Credenciales invalidas' });
     }
     const token = jwt.sign(
       { id: user.id_usuario, email: user.email, rol: user.rol },

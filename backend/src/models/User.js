@@ -1,12 +1,15 @@
 const db = require('../config/database');
 const bcrypt = require('bcrypt');
+const crypto = require('crypto');
+
+// Se compara con este hash cuando la cuenta no existe, para tardar lo mismo.
+const HASH_FICTICIO = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
 
 class User {
 
   static async create(userData) {
   const { nombre, email, password, fecha_nacimiento } = userData;
   const hashedPassword = await bcrypt.hash(password, 10);
-  const crypto = require('crypto');
   const token = crypto.randomBytes(32).toString('hex');
   
   const query = `INSERT INTO Usuario (nombre, email, password, fecha_nacimiento, token_verificacion) VALUES (?, ?, ?, ?, ?)`;
@@ -57,7 +60,7 @@ static async findById(id) {
   }
 
   static async comparePassword(plainPassword, hashedPassword) {
-    return await bcrypt.compare(plainPassword, hashedPassword);
+    return await bcrypt.compare(plainPassword, hashedPassword || HASH_FICTICIO);
   }
 
   static async updateAvatar(id, avatarUrl) {
