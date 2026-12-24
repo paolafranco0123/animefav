@@ -76,10 +76,12 @@ const CAMPOS_RESUMEN = `
   averageScore episodes startDate { year month day }`;
 
 const PAGINA = `
-  query ($page: Int, $perPage: Int, $search: String, $season: MediaSeason, $seasonYear: Int, $sort: [MediaSort]) {
+  query ($page: Int, $perPage: Int, $search: String, $season: MediaSeason, $seasonYear: Int, $sort: [MediaSort],
+         $format: MediaFormat, $status: MediaStatus, $desde: FuzzyDateInt, $hasta: FuzzyDateInt, $notaMayorQue: Int, $genre: String) {
     Page(page: $page, perPage: $perPage) {
       pageInfo { currentPage hasNextPage }
-      media(type: ANIME, isAdult: false, search: $search, season: $season, seasonYear: $seasonYear, sort: $sort) { ${CAMPOS_RESUMEN} }
+      media(type: ANIME, isAdult: false, search: $search, season: $season, seasonYear: $seasonYear, sort: $sort,
+            format: $format, status: $status, startDate_greater: $desde, startDate_lesser: $hasta, averageScore_greater: $notaMayorQue, genre: $genre) { ${CAMPOS_RESUMEN} }
     }
   }`;
 
@@ -185,8 +187,21 @@ const temporadaDe = (fecha) => ({
   seasonYear: fecha.getUTCFullYear(),
 });
 
-const buscar = ({ query, page = 1, limit = 25 }) =>
-  pedirPagina('buscar', TTL.BUSQUEDA, { page, perPage: limit, search: query || undefined, sort: query ? ['SEARCH_MATCH'] : ['SCORE_DESC'] });
+const buscar = ({ query, page = 1, limit = 25, tipo, estado, anio, puntuacion_min, genero }) =>
+  pedirPagina('buscar', TTL.BUSQUEDA, {
+    page,
+    perPage: limit,
+    search: query || undefined,
+    format: tipo,
+    status: estado,
+    // Fechas como AAAAMMDD: todo lo que cae dentro del año.
+    desde: anio && anio * 10000,
+    hasta: anio && (anio + 1) * 10000,
+    // AniList puntúa sobre 100 y el filtro es «mayor que».
+    notaMayorQue: puntuacion_min && puntuacion_min * 10 - 1,
+    genre: genero,
+    sort: query ? ['SEARCH_MATCH'] : ['SCORE_DESC'],
+  });
 
 const getTop = ({ page = 1, limit = 25 } = {}) => pedirPagina('top', TTL.TOP, { page, perPage: limit, sort: ['SCORE_DESC'] });
 

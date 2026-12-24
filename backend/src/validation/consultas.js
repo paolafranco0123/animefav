@@ -22,6 +22,11 @@ const paginaAnilist = z.object({
 });
 const busquedaAnilist = paginaAnilist.extend({
   query: z.string({ error: 'La búsqueda no es válida' }).trim().max(100, 'La búsqueda es demasiado larga').default(''),
+  tipo: z.enum(['TV', 'MOVIE', 'OVA', 'SPECIAL', 'ONA'], { error: 'El tipo no es válido' }).optional(),
+  estado: z.enum(['RELEASING', 'FINISHED', 'NOT_YET_RELEASED'], { error: 'El estado no es válido' }).optional(),
+  anio: numero(1940, 2100, 'El año no es válido').optional(),
+  puntuacion_min: numero(1, 10, 'La puntuación no es válida').optional(),
+  genero: z.string({ error: 'El género no es válido' }).max(50, 'El género no es válido').optional(),
 });
 
 module.exports = { paginacion, busqueda, paginaAnilist, busquedaAnilist };

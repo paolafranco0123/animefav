@@ -97,4 +97,12 @@ describe('anilistService', () => {
       edad_recomendada: null, imagen_portada: 'https://s4.anilist.co/l.jpg', mal_id: 61469, anilist_id: 190327,
     });
   });
+
+  it('convierte los filtros de búsqueda en variables de AniList', async () => {
+    responder({ Page: { pageInfo: { currentPage: 1, hasNextPage: false }, media: [] } });
+    await anilist.buscar({ query: '', tipo: 'TV', estado: 'FINISHED', anio: 2019, puntuacion_min: 8, genero: 'Action' });
+    expect(mockPost.mock.calls[0][1].variables).toMatchObject({
+      format: 'TV', status: 'FINISHED', desde: 20190000, hasta: 20200000, notaMayorQue: 79, genre: 'Action', sort: ['SCORE_DESC'],
+    });
+  });
 });

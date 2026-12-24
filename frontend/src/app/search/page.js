@@ -8,12 +8,14 @@ import { useRouter } from 'next/navigation';
 import { Search, Star, Plus, Loader2, SlidersHorizontal, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-const TIPOS = ['TV', 'Movie', 'OVA', 'Special', 'ONA'];
-const ESTADOS = [
-  { value: 'airing', label: 'En emisión' },
-  { value: 'complete', label: 'Finalizado' },
-  { value: 'upcoming', label: 'Próximamente' }
+const TIPOS = [
+  { value: 'TV', label: 'TV' }, { value: 'MOVIE', label: 'Película' }, { value: 'OVA', label: 'OVA' },
+  { value: 'SPECIAL', label: 'Especial' }, { value: 'ONA', label: 'ONA' },
 ];
+const ESTADOS = [
+  { value: 'RELEASING', label: 'En emisión' }, { value: 'FINISHED', label: 'Finalizado' }, { value: 'NOT_YET_RELEASED', label: 'Próximamente' },
+];
+const GENEROS = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'];
 const AÑOS = Array.from({ length: 35 }, (_, i) => 2026 - i);
 const PUNTUACIONES = [9, 8, 7, 6, 5];
 
@@ -40,20 +42,19 @@ export default function SearchPage() {
   }, [user, loading, router]);
 
   const hasFilters = Object.values(filters).some(v => v !== '');
-const buildSearchParams = () => {
-  const params = { order_by: 'score', sort: 'desc', limit: 25 };
-  if (search) params.q = search;
-  if (filters.tipo) params.type = filters.tipo.toLowerCase();
-  if (filters.estado) params.status = filters.estado;
-  if (filters.puntuacionMin) params.min_score = filters.puntuacionMin;
-  if (filters.genero) params.genres = filters.genero;
-  return params;
-};
+  // axios no envía los parámetros undefined.
+  const parametros = {
+    tipo: filters.tipo || undefined,
+    estado: filters.estado || undefined,
+    anio: filters.año || undefined,
+    puntuacion_min: filters.puntuacionMin || undefined,
+    genero: filters.genero || undefined,
+  };
 
 
   const { data: results, isLoading: searching } = useQuery({
   queryKey: ['search', search, filters],
-  queryFn: () => anilistAPI.search(search, 1).then(r => r.data),
+  queryFn: () => anilistAPI.search(search, 1, parametros).then(r => r.data),
   enabled: search.length > 2 || hasFilters
 });
 
@@ -85,11 +86,7 @@ const buildSearchParams = () => {
   };
 
   if (loading || !user) return null;
-const animes = (results?.data || []).filter(anime => {
-  if (!filters.año) return true;
-  const año = anime.anio;
-  return año === parseInt(filters.año);
-});
+const animes = results?.data || [];
 
   return (
     <main className="min-h-screen bg-gray-950">
@@ -146,7 +143,7 @@ const animes = (results?.data || []).filter(anime => {
                   className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-rose-500/50"
                 >
                   <option value="">Todos</option>
-                  {TIPOS.map(t => <option key={t} value={t}>{t}</option>)}
+                  {TIPOS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </div>
               <div>
@@ -190,18 +187,7 @@ const animes = (results?.data || []).filter(anime => {
                   className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-rose-500/50"
                 >
                   <option value="">Todos</option>
-                  <option value="1">Action</option>
-                  <option value="2">Adventure</option>
-                  <option value="4">Comedy</option>
-                  <option value="7">Mystery</option>
-                  <option value="8">Drama</option>
-                  <option value="10">Fantasy</option>
-                  <option value="14">Horror</option>
-                  <option value="22">Romance</option>
-                  <option value="24">Sci-Fi</option>
-                  <option value="36">Slice of Life</option>
-                  <option value="37">Supernatural</option>
-                  <option value="41">Suspense</option>
+                  {GENEROS.map(g => <option key={g} value={g}>{g}</option>)}
                 </select>
               </div>
             </div>
@@ -209,11 +195,11 @@ const animes = (results?.data || []).filter(anime => {
             {/* Filtros activos */}
             {hasFilters && (
               <div className="flex flex-wrap gap-2 mt-4">
-                {filters.tipo && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">{filters.tipo} <X size={10} className="cursor-pointer" onClick={() => clearFilter('tipo')} /></span>}
+                {filters.tipo && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">{TIPOS.find(t => t.value === filters.tipo)?.label} <X size={10} className="cursor-pointer" onClick={() => clearFilter('tipo')} /></span>}
                 {filters.estado && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">{ESTADOS.find(e => e.value === filters.estado)?.label} <X size={10} className="cursor-pointer" onClick={() => clearFilter('estado')} /></span>}
                 {filters.año && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">{filters.año} <X size={10} className="cursor-pointer" onClick={() => clearFilter('año')} /></span>}
                 {filters.puntuacionMin && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">+{filters.puntuacionMin}⭐ <X size={10} className="cursor-pointer" onClick={() => clearFilter('puntuacionMin')} /></span>}
-                {filters.genero && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">Género activo <X size={10} className="cursor-pointer" onClick={() => clearFilter('genero')} /></span>}
+                {filters.genero && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">{filters.genero} <X size={10} className="cursor-pointer" onClick={() => clearFilter('genero')} /></span>}
               </div>
             )}
           </div>
@@ -258,8 +244,8 @@ const animes = (results?.data || []).filter(anime => {
           </>
         )}
 
-        {!searching && search && animes.length === 0 && (
-          <div className="text-center py-20 text-gray-600">No se encontraron resultados para "{search}"</div>
+        {!searching && (search || hasFilters) && animes.length === 0 && (
+          <div className="text-center py-20 text-gray-600">No se encontraron resultados</div>
         )}
 
         {!search && !hasFilters && (

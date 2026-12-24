@@ -98,4 +98,10 @@ describe('Rutas de AniList', () => {
   it('rechaza un identificador no válido', async () => {
     expect((await request(app).get('/api/anilist/anime/abc')).status).toBe(400);
   });
+
+  it('pasa los filtros al servicio y rechaza los no válidos', async () => {
+    await request(app).get('/api/anilist/search?tipo=MOVIE&anio=2020&puntuacion_min=7&genero=Drama');
+    expect(mockBuscar).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'MOVIE', anio: 2020, puntuacion_min: 7, genero: 'Drama' }));
+    expect((await request(app).get('/api/anilist/search?tipo=nada')).status).toBe(400);
+  });
 });

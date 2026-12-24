@@ -63,7 +63,7 @@ export const adminAPI = {
 };
 
 export const anilistAPI = {
-  search: (query, page = 1) => api.get('/anilist/search', { params: { query, page } }),
+  search: (query, page = 1, filtros = {}) => api.get('/anilist/search', { params: { query, page, ...filtros } }),
   getById: (id) => api.get(`/anilist/anime/${id}`),
   getCharacters: (id) => api.get(`/anilist/anime/${id}/characters`),
   getTop: (page = 1) => api.get('/anilist/top', { params: { page } }),
