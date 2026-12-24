@@ -12,4 +12,9 @@ const nombre = z
 const crearLista = z.object({ nombre, color: z.enum(COLORES, { error: 'El color no es válido' }).default('gray') });
 const editarLista = z.object({ nombre });
 
-module.exports = { crearLista, editarLista };
+const id = z.int({ error: 'El identificador no es válido' }).min(1, 'El identificador no es válido').max(2147483647, 'El identificador no es válido');
+const anadirAnime = z
+  .object({ animeId: id.optional(), malId: id.optional() })
+  .refine(({ animeId, malId }) => animeId || malId, 'Debes proporcionar animeId o malId');
+
+module.exports = { crearLista, editarLista, anadirAnime };

@@ -8,6 +8,9 @@ const toggleLike = async (req, res) => {
     const total = await ReseniaLike.countByResenia(id);
     res.json({ ...result, total });
   } catch (error) {
+    if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+      return res.status(404).json({ error: 'Reseña no encontrada' });
+    }
     console.error('Error en toggleLike:', error);
     res.status(500).json({ error: 'Error al dar like' });
   }

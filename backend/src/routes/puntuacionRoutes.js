@@ -1,5 +1,8 @@
 const express = require('express');
 const router = express.Router();
+const idValido = require('../middleware/idValido');
+
+router.param('animeId', idValido);
 const puntuacionController = require('../controllers/puntuacionController');
 const authMiddleware = require('../middleware/auth');
 const validar = require('../middleware/validar');

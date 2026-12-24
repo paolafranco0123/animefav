@@ -1,5 +1,8 @@
 const express = require('express');
 const router = express.Router();
+const idValido = require('../middleware/idValido');
+
+router.param('id', idValido);
 const adminController = require('../controllers/adminController');
 const authMiddleware = require('../middleware/auth');
 const adminAuth = require('../middleware/adminAuth');

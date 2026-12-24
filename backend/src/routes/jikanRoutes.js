@@ -1,5 +1,8 @@
 const express = require('express');
 const router = express.Router();
+const idValido = require('../middleware/idValido');
+
+router.param('malId', idValido);
 const jikanController = require('../controllers/jikanController');
 const authMiddleware = require('../middleware/auth');
 

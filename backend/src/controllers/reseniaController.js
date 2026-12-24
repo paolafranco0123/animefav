@@ -8,10 +8,6 @@ const createReview = async (req, res) => {
     const { animeId } = req.params;
     const { texto } = req.body;
     
-    if (!texto || texto.trim().length < 10) {
-      return res.status(400).json({ error: 'La resenia debe tener al menos 10 caracteres' });
-    }
-    
     // Verificar que el anime existe
     const anime = await Anime.findById(animeId);
     if (!anime) {
@@ -27,7 +23,7 @@ const createReview = async (req, res) => {
       });
     }
     
-    const reseniaId = await resenia.create(userId, animeId, texto.trim());
+    const reseniaId = await resenia.create(userId, animeId, texto);
     
     res.status(201).json({
       message: 'resenia creada exitosamente',
@@ -112,11 +108,7 @@ const updateReview = async (req, res) => {
     const { id } = req.params;
     const { texto } = req.body;
     
-    if (!texto || texto.trim().length < 10) {
-      return res.status(400).json({ error: 'La resenia debe tener al menos 10 caracteres' });
-    }
-    
-    const affectedRows = await resenia.update(id, userId, texto.trim());
+    const affectedRows = await resenia.update(id, userId, texto);
     
     if (affectedRows === 0) {
       return res.status(404).json({ error: 'resenia no encontrada o no tienes permiso para editarla' });

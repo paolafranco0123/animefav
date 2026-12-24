@@ -128,10 +128,6 @@ const addAnimeToList = async (req, res) => {
       }
     }
     
-    if (!finalAnimeId) {
-      return res.status(400).json({ error: 'Debes proporcionar animeId o malId' });
-    }
-    
     const added = await Lista.addAnime(id, finalAnimeId);
     
     if (!added) {
@@ -151,6 +147,9 @@ const addAnimeToList = async (req, res) => {
       animeId: finalAnimeId
     });
   } catch (error) {
+    if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+      return res.status(404).json({ error: 'Anime no encontrado' });
+    }
     console.error('Error en addAnimeToList:', error);
     res.status(500).json({ error: 'Error al agregar anime' });
   }
