@@ -64,6 +64,29 @@ describe('Límite de peticiones', () => {
     expect(res.headers['ratelimit-limit']).toBe('60');
   });
 
+  it('cuenta desde la primera petición aunque Redis aún esté conectando', async () => {
+    const errores = jest.spyOn(console, 'error').mockImplementation(() => {});
+    let limitador;
+    let cliente;
+    jest.isolateModules(() => {
+      cliente = require('../src/config/redis');
+      const { createLimiter } = require('../src/middleware/rateLimit');
+      limitador = createLimiter({ name: 'arranque', windowMs: 60000, limit: 1 });
+    });
+    expect(cliente.isReady).toBe(false);
+
+    const instancia = express();
+    instancia.use(limitador);
+    instancia.get('/', (req, res) => res.json({ ok: true }));
+
+    expect((await request(instancia).get('/')).status).toBe(200);
+    expect((await request(instancia).get('/')).status).toBe(429);
+    expect(errores).not.toHaveBeenCalled();
+
+    cliente.destroy();
+    errores.mockRestore();
+  });
+
   it('si Redis está caído, la API sigue respondiendo', async () => {
     const puerto = process.env.REDIS_PORT;
     const avisos = ['warn', 'error'].map((m) => jest.spyOn(console, m).mockImplementation(() => {}));

@@ -4,6 +4,14 @@ const redis = require('../config/redis');
 
 const MINUTO = 60 * 1000;
 
+// Al arrancar, Redis tarda un instante en conectar: se espera como mucho 1 s.
+// Después, si Redis falla, los comandos se rechazan sin esperar.
+const conexionInicial = new Promise((resolve) => {
+  if (redis.isReady) return resolve();
+  redis.once('ready', resolve);
+  setTimeout(resolve, 1000);
+});
+
 // Los contadores se guardan en Redis para que todos los contenedores del
 // backend compartan el mismo límite. Si Redis no está disponible se deja pasar
 // la petición: es preferible quedarse sin límite un rato a dejar la web caída.
@@ -15,7 +23,10 @@ const createLimiter = ({ name, message = 'Demasiadas peticiones. Inténtalo más
     message: { error: message, code: 'RATE_LIMITED' },
     store: new RedisStore({
       prefix: `rl:${name}:`,
-      sendCommand: (...args) => redis.sendCommand(args),
+      sendCommand: async (...args) => {
+        await conexionInicial;
+        return redis.sendCommand(args);
+      },
     }),
     ...options,
   });
