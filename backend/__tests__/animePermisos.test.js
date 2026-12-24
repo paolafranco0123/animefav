@@ -4,7 +4,9 @@ const jwt = require('jsonwebtoken');
 const app = require('../src/app');
 const db = require('../src/config/database');
 
-const cabecera = (rol) => `Bearer ${jwt.sign({ id: 1, rol }, process.env.JWT_SECRET, { expiresIn: '5m' })}`;
+const ids = {};
+const email = (rol) => `permisos_${rol}@animefav.test`;
+const cabecera = (rol) => `Bearer ${jwt.sign({ id: ids[rol], rol }, process.env.JWT_SECRET, { expiresIn: '5m' })}`;
 
 const datos = {
   titulo: 'Anime de prueba (permisos)',
@@ -24,6 +26,16 @@ describe('Permisos de escritura en /api/animes', () => {
     return filas[0];
   };
 
+  beforeAll(async () => {
+    for (const rol of ['user', 'admin']) {
+      const [res] = await db.execute(
+        'INSERT INTO Usuario (nombre, email, password, rol) VALUES (?, ?, ?, ?)',
+        ['Prueba', email(rol), 'x', rol]
+      );
+      ids[rol] = res.insertId;
+    }
+  });
+
   beforeEach(async () => {
     const [res] = await db.execute('INSERT INTO Anime (titulo) VALUES (?)', [datos.titulo]);
     id = res.insertId;
@@ -34,6 +46,7 @@ describe('Permisos de escritura en /api/animes', () => {
   });
 
   afterAll(async () => {
+    await db.execute('DELETE FROM Usuario WHERE email IN (?, ?)', [email('user'), email('admin')]);
     await db.end();
   });
 
