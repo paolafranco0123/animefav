@@ -9,6 +9,7 @@ validateEnv();
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const { apiLimiter, jikanLimiter } = require('./middleware/rateLimit');
 
 const app = express();
@@ -17,7 +18,9 @@ const app = express();
 // límite de peticiones use la IP real del cliente y no la del proxy.
 if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
 
-app.use(cors());
+app.use(helmet());
+// Solo nuestra web. Sin FRONTEND_URL no se permite ningún origen.
+app.use(cors({ origin: [process.env.FRONTEND_URL].filter(Boolean) }));
 app.use('/api', apiLimiter);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
