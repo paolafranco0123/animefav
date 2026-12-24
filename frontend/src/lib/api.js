@@ -16,7 +16,9 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (typeof window !== 'undefined' && error.response?.status === 401) {
+    // En el propio login, un 401 es "contraseña incorrecta": recargar borraría el aviso.
+    const esLogin = error.config?.url === '/users/login';
+    if (typeof window !== 'undefined' && error.response?.status === 401 && !esLogin) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';
@@ -28,6 +30,7 @@ api.interceptors.response.use(
 export const authAPI = {
   register: (data) => api.post('/users/register', data),
   login: (data) => api.post('/users/login', data),
+  verifyEmail: (token) => api.get(`/users/verify/${encodeURIComponent(token)}`),
   getProfile: () => api.get('/users/profile'),
   updateAvatar: (avatar) => api.put('/users/avatar', { avatar }),
   uploadAvatar: (formData) => api.post('/users/avatar/upload', formData, {

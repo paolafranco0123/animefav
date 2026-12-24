@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import Link from 'next/link';
+import { authAPI } from '@/lib/api';
 
 function VerifyContent() {
   const searchParams = useSearchParams();
@@ -17,15 +18,10 @@ function VerifyContent() {
       return;
     }
 
-    fetch(`http://localhost:3001/api/users/verify/${token}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.message) {
-          setStatus('success');
-          setTimeout(() => router.push('/login'), 3000);
-        } else {
-          setStatus('error');
-        }
+    authAPI.verifyEmail(token)
+      .then(() => {
+        setStatus('success');
+        setTimeout(() => router.push('/login'), 3000);
       })
       .catch(() => setStatus('error'));
   }, [token]);
