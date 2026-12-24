@@ -4,11 +4,11 @@ class Anime {
   
   // Crear un anime
   static async create(animeData) {
-    const { titulo, descripcion, fecha_estreno, num_episodios, edad_recomendada, imagen_portada, mal_id } = animeData;
+    const { titulo, descripcion, fecha_estreno, num_episodios, edad_recomendada, imagen_portada, mal_id = null, anilist_id = null } = animeData;
     
     const query = `
-      INSERT INTO Anime (titulo, descripcion, fecha_estreno, num_episodios, edad_recomendada, imagen_portada, mal_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO Anime (titulo, descripcion, fecha_estreno, num_episodios, edad_recomendada, imagen_portada, mal_id, anilist_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `;
     
     const [result] = await db.execute(query, [
@@ -18,7 +18,8 @@ class Anime {
       num_episodios, 
       edad_recomendada, 
       imagen_portada,
-      mal_id
+      mal_id,
+      anilist_id
     ]);
     
     return result.insertId;
@@ -52,6 +53,20 @@ static async getAll(limit = 50, offset = 0) {
     return rows[0];
   }
   
+  static async findByAnilistId(anilistId) {
+    const [rows] = await db.execute('SELECT * FROM Anime WHERE anilist_id = ?', [anilistId]);
+    return rows[0];
+  }
+
+  // Un anime guardado antes de usar AniList se reconoce por su ID de MyAnimeList.
+  static async vincularPorMal(malId, anilistId) {
+    if (!malId) return null;
+    const [rows] = await db.execute('SELECT id_anime FROM Anime WHERE mal_id = ? AND anilist_id IS NULL LIMIT 1', [malId]);
+    if (!rows[0]) return null;
+    await db.execute('UPDATE Anime SET anilist_id = ? WHERE id_anime = ?', [anilistId, rows[0].id_anime]);
+    return rows[0].id_anime;
+  }
+
   // Buscar animes por título
   static async searchByTitle(titulo) {
     const query = 'SELECT * FROM Anime WHERE titulo LIKE ? ORDER BY titulo LIMIT 50';

@@ -50,5 +50,6 @@ const registerLimiter = createLimiter({
 });
 
 const jikanLimiter = createLimiter({ name: 'jikan', windowMs: MINUTO, limit: 60 });
+const anilistLimiter = createLimiter({ name: 'anilist', windowMs: MINUTO, limit: 60 });
 
-module.exports = { createLimiter, apiLimiter, loginLimiter, registerLimiter, jikanLimiter };
+module.exports = { createLimiter, apiLimiter, loginLimiter, registerLimiter, jikanLimiter, anilistLimiter };

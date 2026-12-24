@@ -36,13 +36,14 @@ const login = z.object({ email: credencial.trim(), password: credencial });
 
 const perfil = z.object({ nombre });
 
-// Personajes de MyAnimeList o fotos subidas a nuestra cuenta de Cloudinary.
+// Personajes de AniList (o de MyAnimeList, en avatares antiguos) o fotos subidas a nuestra cuenta de Cloudinary.
 // Admitir cualquier URL permitiría usar imágenes de rastreo como avatar.
+const ORIGENES_PERSONAJES = ['https://s4.anilist.co', 'https://cdn.myanimelist.net'];
 const esAvatarPermitido = (valor) => {
   if (!URL.canParse(valor)) return false;
   const { origin, username, pathname } = new URL(valor);
   if (username) return false;
-  if (origin === 'https://cdn.myanimelist.net') return true;
+  if (ORIGENES_PERSONAJES.includes(origin)) return true;
   return origin === 'https://res.cloudinary.com' && pathname.startsWith(`/${process.env.CLOUDINARY_CLOUD_NAME}/`);
 };
 

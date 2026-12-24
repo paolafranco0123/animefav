@@ -37,6 +37,7 @@ describe('PUT /api/users/avatar', () => {
 
   it.each([
     'https://cdn.myanimelist.net/images/characters/9/131317.jpg',
+    'https://s4.anilist.co/file/anilistcdn/character/large/b17-phjcWCkRuIhu.png',
     `https://res.cloudinary.com/${nube}/image/upload/v1/animefav/avatars/x.png`,
   ])('acepta %s', async (avatar) => {
     expect((await cambiar(avatar)).status).toBe(200);
@@ -47,6 +48,7 @@ describe('PUT /api/users/avatar', () => {
     'http://cdn.myanimelist.net/a.jpg',
     'https://cdn.myanimelist.net.malo.test/a.jpg',
     'https://cdn.myanimelist.net@malo.test/a.jpg',
+    'https://s4.anilist.co.malo.test/a.jpg',
     'https://res.cloudinary.com/otra-cuenta/image/upload/a.png',
     'javascript:alert(1)',
     'texto',

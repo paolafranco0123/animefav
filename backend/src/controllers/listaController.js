@@ -1,6 +1,8 @@
 const Lista = require('../models/Lista');
 const Anime = require('../models/Anime');
 const JikanService = require('../services/jikanService');
+const importarAnime = require('../services/importarAnime');
+const { responderError } = require('./anilistController');
 
 // Obtener todas las listas del usuario autenticado
 const getUserLists = async (req, res) => {
@@ -101,7 +103,7 @@ const addAnimeToList = async (req, res) => {
   try {
     const userId = req.user.id;
     const { id } = req.params;
-    const { animeId, malId } = req.body;
+    const { animeId, malId, anilistId } = req.body;
     
     // Verificar que la lista pertenece al usuario
     const lista = await Lista.findById(id, userId);
@@ -111,6 +113,8 @@ const addAnimeToList = async (req, res) => {
     
     let finalAnimeId = animeId;
     
+    if (anilistId && !animeId) finalAnimeId = (await importarAnime(anilistId)).id;
+
     // Si viene malId (de Jikan), importar el anime primero
     if (malId && !animeId) {
       // Verificar si ya existe en nuestra BD
@@ -150,8 +154,7 @@ const addAnimeToList = async (req, res) => {
     if (error.code === 'ER_NO_REFERENCED_ROW_2') {
       return res.status(404).json({ error: 'Anime no encontrado' });
     }
-    console.error('Error en addAnimeToList:', error);
-    res.status(500).json({ error: 'Error al agregar anime' });
+    responderError(res, error, 'Error al agregar anime');
   }
 };
 

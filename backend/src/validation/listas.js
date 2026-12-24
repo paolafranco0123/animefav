@@ -14,7 +14,7 @@ const editarLista = z.object({ nombre });
 
 const id = z.int({ error: 'El identificador no es válido' }).min(1, 'El identificador no es válido').max(2147483647, 'El identificador no es válido');
 const anadirAnime = z
-  .object({ animeId: id.optional(), malId: id.optional() })
-  .refine(({ animeId, malId }) => animeId || malId, 'Debes proporcionar animeId o malId');
+  .object({ animeId: id.optional(), malId: id.optional(), anilistId: id.optional() })
+  .refine(({ animeId, malId, anilistId }) => animeId || malId || anilistId, 'Debes proporcionar animeId o anilistId');
 
 module.exports = { crearLista, editarLista, anadirAnime };

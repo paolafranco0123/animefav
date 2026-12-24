@@ -16,4 +16,12 @@ const busqueda = z.object({
     .max(100, 'La búsqueda es demasiado larga'),
 });
 
-module.exports = { paginacion, busqueda };
+const paginaAnilist = z.object({
+  page: numero(1, 200, 'La página no es válida').default(1),
+  limit: numero(1, 50, 'El límite debe ser un número entre 1 y 50').default(25),
+});
+const busquedaAnilist = paginaAnilist.extend({
+  query: z.string({ error: 'La búsqueda no es válida' }).trim().max(100, 'La búsqueda es demasiado larga').default(''),
+});
+
+module.exports = { paginacion, busqueda, paginaAnilist, busquedaAnilist };
