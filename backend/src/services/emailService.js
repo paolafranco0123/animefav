@@ -18,11 +18,20 @@ const devTransporter = !isProduction
 // Producción: Resend (emails reales)
 const resend = isProduction ? new Resend(process.env.RESEND_API_KEY) : null;
 
+// El nombre lo escribe el usuario: sin escapar, permitiría meter enlaces falsos en el correo.
+const escapeHtml = (texto) =>
+  String(texto)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 const buildVerificationHtml = (nombre, verificationUrl) => `
   <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; background: #0a0a0f; color: #ffffff; padding: 40px; border-radius: 16px;">
     <h1 style="color: #f43f5e; margin-bottom: 8px;">AnimeFav</h1>
     <p style="color: #9ca3af; margin-bottom: 32px;">Tu plataforma de anime</p>
-    <h2 style="color: #ffffff;">Hola ${nombre} 👋</h2>
+    <h2 style="color: #ffffff;">Hola ${escapeHtml(nombre)} 👋</h2>
     <p style="color: #d1d5db;">Gracias por registrarte. Haz clic para verificar tu cuenta:</p>
     <a href="${verificationUrl}" 
        style="display: inline-block; background: #f43f5e; color: white; padding: 14px 28px; border-radius: 12px; text-decoration: none; font-weight: bold; margin: 24px 0;">
