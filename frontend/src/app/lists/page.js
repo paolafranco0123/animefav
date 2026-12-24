@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI } from '@/lib/api';
@@ -27,7 +27,7 @@ const COLOR_OPTIONS = {
   gray:   { label: 'Gris',    color: 'text-gray-400',   bg: 'bg-gray-800/60',   border: 'border-gray-500/50',   accent: '#9ca3af' },
 };
 
-export default function ListsPage() {
+function ListsContent() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -369,5 +369,14 @@ export default function ListsPage() {
         )}
       </div>
     </main>
+  );
+}
+
+// useSearchParams solo existe en el navegador: sin Suspense, "next build" falla.
+export default function ListsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-950" />}>
+      <ListsContent />
+    </Suspense>
   );
 }
