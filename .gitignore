@@ -1,10 +1,19 @@
-# Variables de entorno
+# Variables de entorno (solo se sube el ejemplo)
 .env
-.env.local
-.env.production
-.env.development
+.env.*
 !.env.example
-.env.test
+
+# Claves y certificados
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Copias de seguridad de la base de datos (las migraciones y el esquema si se suben)
+*.sql
+!backend/prisma/migrations/**/*.sql
+!database/**/*.sql
+
 # Dependencias
 node_modules/
 */node_modules/
@@ -20,3 +29,6 @@ npm-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# Editores
+.vs/
