@@ -45,6 +45,11 @@ app.use('/api/stats', statsRoutes);
 app.use('/api/admin', adminRoutes);
 
 app.use((err, req, res, next) => {
+  // Errores del cliente detectados por Express: JSON mal formado, cuerpo demasiado grande...
+  if (err.status === 413) return res.status(413).json({ error: 'La petición es demasiado grande' });
+  if (err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ error: 'La petición no es válida' });
+  }
   console.error(err.stack);
   res.status(500).json({ error: 'Algo salió mal!' });
 });
