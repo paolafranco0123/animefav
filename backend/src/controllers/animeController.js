@@ -3,8 +3,8 @@ const Anime = require('../models/Anime');
 // Obtener todos los animes de nuestra BD
 const getAllAnimes = async (req, res) => {
   try {
-    const { limit = 50, offset = 0 } = req.query;
-    const animes = await Anime.getAll(parseInt(limit), parseInt(offset));
+    const { limit, offset } = req.query;
+    const animes = await Anime.getAll(limit, offset);
     res.json(animes);
   } catch (error) {
     console.error('Error en getAllAnimes:', error);
@@ -33,10 +33,6 @@ const getAnimeById = async (req, res) => {
 const searchAnime = async (req, res) => {
   try {
     const { query } = req.query;
-    
-    if (!query) {
-      return res.status(400).json({ error: 'Se requiere un término de búsqueda' });
-    }
     
     const animes = await Anime.searchByTitle(query);
     res.json(animes);

@@ -109,9 +109,9 @@ const getUserRatings = async (req, res) => {
 const getAnimeRatings = async (req, res) => {
   try {
     const { animeId } = req.params;
-    const { limit = 20, offset = 0 } = req.query;
+    const { limit, offset } = req.query;
     
-    const ratings = await Puntuacion.getAnimeRatings(animeId, parseInt(limit), parseInt(offset));
+    const ratings = await Puntuacion.getAnimeRatings(animeId, limit, offset);
     
     res.json(ratings);
     

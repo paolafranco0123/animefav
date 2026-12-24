@@ -9,11 +9,12 @@ const authMiddleware = require('../middleware/auth');
 const reseniaLikeController = require('../controllers/reseniaLikeController');
 const optionalAuth = require('../middleware/optionalAuth');
 const validar = require('../middleware/validar');
+const { paginacion } = require('../validation/consultas');
 const { resenia } = require('../validation/resenias');
 
 // Rutas públicas
 router.get('/:id', reseniaController.getReviewById);
-router.get('/anime/:animeId', optionalAuth, reseniaController.getAnimeReviews);
+router.get('/anime/:animeId', optionalAuth, validar({ query: paginacion(20) }), reseniaController.getAnimeReviews);
 
 // Rutas protegidas
 router.post('/:id/like', authMiddleware, reseniaLikeController.toggleLike);

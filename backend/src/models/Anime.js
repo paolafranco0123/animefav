@@ -54,7 +54,7 @@ static async getAll(limit = 50, offset = 0) {
   
   // Buscar animes por título
   static async searchByTitle(titulo) {
-    const query = 'SELECT * FROM Anime WHERE titulo LIKE ? ORDER BY titulo';
+    const query = 'SELECT * FROM Anime WHERE titulo LIKE ? ORDER BY titulo LIMIT 50';
     const [rows] = await db.execute(query, [`%${titulo}%`]);
     return rows;
   }

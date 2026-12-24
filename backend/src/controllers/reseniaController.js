@@ -60,9 +60,9 @@ const getAnimeReviews = async (req, res) => {
   try {
     const { animeId } = req.params;
     const userId = req.user?.id;
-    const { limit = 20, offset = 0 } = req.query;
+    const { limit, offset } = req.query;
 
-    const reviews = await resenia.getByAnimeId(animeId, parseInt(limit), parseInt(offset));
+    const reviews = await resenia.getByAnimeId(animeId, limit, offset);
     const total = await resenia.countByAnimeId(animeId);
 
     const reviewsConLikes = await Promise.all(reviews.map(async (r) => {
@@ -76,8 +76,8 @@ const getAnimeReviews = async (req, res) => {
     res.json({
       reviews: ordenadas,
       total,
-      limit: parseInt(limit),
-      offset: parseInt(offset)
+      limit,
+      offset
     });
 
   } catch (error) {
