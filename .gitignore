@@ -12,6 +12,9 @@
 # Copias de seguridad de la base de datos (las migraciones y el esquema si se suben)
 *.sql
 backups/
+
+# Documentos de trabajo: solo en local
+docs/superpowers/
 !backend/prisma/migrations/**/*.sql
 !database/**/*.sql
 
