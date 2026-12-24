@@ -95,9 +95,10 @@ npm run dev
 ## 🧪 Tests
 
 ```bash
-cd backend
-npm test
+bash scripts/test-docker.sh
 ```
+
+Se ejecuta en Git Bash desde la raíz, con Docker en marcha. Usa la base de datos `animefav_test`; los tests se niegan a arrancar contra la real.
 
 Los tests cubren:
 - Validación de datos en registro y login

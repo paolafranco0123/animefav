@@ -11,6 +11,7 @@
 
 # Copias de seguridad de la base de datos (las migraciones y el esquema si se suben)
 *.sql
+backups/
 !backend/prisma/migrations/**/*.sql
 !database/**/*.sql
 
