@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { jikanAPI, listasAPI, puntuacionesAPI, reseniasAPI } from '@/lib/api';
+import { anilistAPI, listasAPI, puntuacionesAPI, reseniasAPI } from '@/lib/api';
 import { useRouter, useParams } from 'next/navigation';
 import { Star, Plus, Loader2, ChevronLeft, ExternalLink, Tv, Calendar, Users, Heart } from 'lucide-react';
 import Link from 'next/link';
@@ -40,7 +40,7 @@ export default function AnimeDetailPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const params = useParams();
-  const malId = params?.malId;
+  const anilistId = params?.id;
   const queryClient = useQueryClient();
 
   const [addingTo, setAddingTo] = useState(false);
@@ -54,9 +54,9 @@ export default function AnimeDetailPage() {
   }, [user, loading, router]);
 
 const { data: anime, isLoading } = useQuery({
-    queryKey: ['anime', malId],
-    queryFn: () => jikanAPI.getById(malId).then(r => r.data),
-    enabled: !!malId && !!user
+    queryKey: ['anime', anilistId],
+    queryFn: () => anilistAPI.getById(anilistId).then(r => r.data),
+    enabled: !!anilistId && !!user
   });
 
   const { data: listas } = useQuery({
@@ -68,17 +68,17 @@ const { data: anime, isLoading } = useQuery({
   // Helper para obtener id local del anime
 // Importar una sola vez y guardar el id
 const { data: localAnimeId } = useQuery({
-  queryKey: ['local-anime-id', malId],
+  queryKey: ['local-anime-id', anilistId],
   queryFn: async () => {
-    const r = await jikanAPI.import(malId);
+    const r = await anilistAPI.import(anilistId);
     return r.data?.animeId;
   },
-  enabled: !!malId && !!user && !isLoading && !!anime,
+  enabled: !!anilistId && !!user && !isLoading && !!anime,
   staleTime: Infinity  
 });
 // Puntuación
 const { data: miPuntuacion } = useQuery({
-  queryKey: ['puntuacion', malId],
+  queryKey: ['puntuacion', anilistId],
   queryFn: async () => {
     const r = await puntuacionesAPI.getMyRating(localAnimeId);
     return r.data;
@@ -90,7 +90,7 @@ const likeMutation = useMutation({
   mutationFn: (reseniaId) => reseniasAPI.toggleLike(reseniaId),
  onSuccess: (response, reseniaId) => {
   const { liked, total } = response.data;
-  queryClient.setQueryData(['resenas-anime', malId], (old) => {
+  queryClient.setQueryData(['resenas-anime', anilistId], (old) => {
     if (!old) return old;
     return old
       .map(r => 
@@ -112,7 +112,7 @@ const likeMutation = useMutation({
 
 // like en reseñas
 const { data: resenasAnime, refetch: refetchResenasAnime } = useQuery({
-  queryKey: ['resenas-anime', malId],
+  queryKey: ['resenas-anime', anilistId],
   queryFn: async () => {
     const r = await reseniasAPI.getByAnime(localAnimeId);
     return r.data?.reviews || [];
@@ -125,7 +125,7 @@ const { data: resenasAnime, refetch: refetchResenasAnime } = useQuery({
 
 // Reseña
 const { data: miResenia, refetch: refetchResenia } = useQuery({
-  queryKey: ['resenia', malId],
+  queryKey: ['resenia', anilistId],
   queryFn: async () => {
     const r = await reseniasAPI.getByAnime(localAnimeId);
  
@@ -151,7 +151,7 @@ useEffect(() => {
 }, [miResenia]);
 
   const addToListMutation = useMutation({
-    mutationFn: () => listasAPI.addAnime(selectedList, { malId: Number(malId) }),
+    mutationFn: () => listasAPI.addAnime(selectedList, { anilistId: Number(anilistId) }),
     onSuccess: () => {
       toast.success('Anime añadido a la lista');
       setAddingTo(false);
@@ -168,7 +168,7 @@ useEffect(() => {
   },
   onSuccess: () => {
     toast.success('Puntuación guardada');
-    queryClient.invalidateQueries(['puntuacion', malId]);
+    queryClient.invalidateQueries(['puntuacion', anilistId]);
     queryClient.invalidateQueries(['my-ratings']);
   },
   onError: () => toast.error('Error al guardar puntuación')
@@ -183,7 +183,7 @@ useEffect(() => {
 if (!anime && !isLoading) return (
   <main className="min-h-screen bg-gray-950 flex flex-col items-center justify-center gap-4">
     <p className="text-white text-lg font-bold">No se pudo cargar este anime</p>
-    <p className="text-gray-500 text-sm">MyAnimeList no está disponible para este título en este momento</p>
+    <p className="text-gray-500 text-sm">AniList no está disponible o este anime no existe</p>
     <button
       onClick={() => router.back()}
       className="text-rose-400 hover:text-rose-300 text-sm transition-colors"
@@ -194,15 +194,13 @@ if (!anime && !isLoading) return (
 );
 
 
-  const genres = anime.genres?.map(g => g.name) || [];
-  const studios = anime.studios?.map(s => s.name).join(', ') || 'Desconocido';
-  const trailer = anime.trailer?.embed_url;
-  const related = anime.relations?.flatMap(r =>
-    r.entry.map(e => ({ ...e, relation: r.relation }))
-  ).filter(e => e.type === 'anime').slice(0, 6) || [];
+  const genres = anime.generos;
+  const studios = anime.estudios.join(', ') || 'Desconocido';
+  const trailer = anime.trailer;
+  const related = anime.relacionados.slice(0, 6);
 
-  const fechaEstreno = anime.aired?.from
-    ? new Date(anime.aired.from).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })
+  const fechaEstreno = anime.fecha_estreno
+    ? new Date(anime.fecha_estreno).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })
     : '—';
 
   return (
@@ -211,8 +209,8 @@ if (!anime && !isLoading) return (
       {/* Hero */}
       <div className="relative h-72 overflow-hidden">
         <img
-          src={anime.images?.jpg?.large_image_url}
-          alt={anime.title}
+          src={anime.imagen_grande}
+          alt={anime.titulo}
           className="w-full h-full object-cover object-top scale-110 blur-md opacity-20"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/40 to-gray-950/20" />
@@ -229,14 +227,14 @@ if (!anime && !isLoading) return (
         {/* Cabecera: portada + info */}
         <div className="flex gap-6 mb-8">
           <img
-            src={anime.images?.jpg?.large_image_url}
-            alt={anime.title}
+            src={anime.imagen_grande}
+            alt={anime.titulo}
             className="w-40 h-56 object-cover rounded-2xl shadow-2xl shrink-0 border border-gray-700"
           />
           <div className="flex-1 pt-24">
-            <h1 className="text-3xl font-black text-white mb-1 leading-tight">{anime.title}</h1>
-            {anime.title_english && anime.title_english !== anime.title && (
-              <p className="text-gray-500 text-sm mb-3">{anime.title_english}</p>
+            <h1 className="text-3xl font-black text-white mb-1 leading-tight">{anime.titulo}</h1>
+            {anime.titulo_ingles && anime.titulo_ingles !== anime.titulo && (
+              <p className="text-gray-500 text-sm mb-3">{anime.titulo_ingles}</p>
             )}
 
             {/* Géneros */}
@@ -246,7 +244,7 @@ if (!anime && !isLoading) return (
               ))}
             </div>
 
-            {/* Score MAL + info rápida */}
+            {/* Nota de AniList + info rápida */}
             <div className="flex items-center gap-5 text-sm text-gray-400 mb-5 flex-wrap">
               {anime.score && (
                 <div className="flex items-center gap-1.5 bg-yellow-400/10 border border-yellow-400/20 px-3 py-1.5 rounded-xl">
@@ -255,25 +253,25 @@ if (!anime && !isLoading) return (
   
                 </div>
               )}
-              {anime.episodes && (
+              {anime.episodios && (
                 <div className="flex items-center gap-1">
                   <Tv size={13} className="text-gray-500" />
-                  <span>{anime.episodes} eps</span>
+                  <span>{anime.episodios} eps</span>
                 </div>
               )}
-              {anime.aired?.from && (
+              {anime.fecha_estreno && (
                 <div className="flex items-center gap-1">
                   <Calendar size={13} className="text-gray-500" />
                   <span>{fechaEstreno}</span>
                 </div>
               )}
-              {anime.status && (
+              {anime.estado && (
                 <span className={`text-xs px-2.5 py-1 rounded-full border ${
-                  anime.status === 'Currently Airing'
+                  anime.en_emision
                     ? 'text-green-400 border-green-400/30 bg-green-400/10'
                     : 'text-gray-500 border-gray-700'
                 }`}>
-                  {anime.status === 'Currently Airing' ? 'En emisión' : anime.status}
+                  {anime.estado}
                 </span>
               )}
             </div>
@@ -292,10 +290,10 @@ if (!anime && !isLoading) return (
         </div>
 
         {/* Sinopsis */}
-        {anime.synopsis && (
+        {anime.sinopsis && (
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6">
             <h2 className="text-white font-bold mb-3">Sinopsis</h2>
-            <p className="text-gray-400 text-sm leading-relaxed">{anime.synopsis}</p>
+            <p className="text-gray-400 text-sm leading-relaxed whitespace-pre-line">{anime.sinopsis}</p>
           </div>
         )}
 
@@ -318,12 +316,12 @@ if (!anime && !isLoading) return (
             <div className="space-y-3">
               {[
                 { label: 'Estudio', value: studios },
-                { label: 'Tipo', value: anime.type || '—' },
-                { label: 'Estado', value: anime.status || '—' },
-                { label: 'Rating edad', value: anime.rating?.replace('- ', '') || '—' },
-                { label: 'Temporada', value: anime.season ? `${anime.season} ${anime.year}` : '—' },
-                { label: 'Duración ep.', value: anime.duration || '—' },
-                { label: 'Fuente', value: anime.source || '—' },
+                { label: 'Tipo', value: anime.tipo || '—' },
+                { label: 'Estado', value: anime.estado || '—' },
+                { label: 'Contenido adulto', value: anime.adulto ? 'Sí' : 'No' },
+                { label: 'Temporada', value: anime.temporada || '—' },
+                { label: 'Duración ep.', value: anime.duracion || '—' },
+                { label: 'Fuente', value: anime.fuente || '—' },
               ].map(({ label, value }) => (
                 <div key={label} className="flex justify-between items-start gap-4">
                   <span className="text-gray-600 text-xs shrink-0">{label}</span>
@@ -472,10 +470,10 @@ if (miResenia?.id_resenia) {
             <h2 className="text-white font-bold mb-4">Relacionados</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
               {related.map(r => (
-                <Link key={r.mal_id} href={`/anime/${r.mal_id}`}>
+                <Link key={r.anilist_id} href={`/anime/${r.anilist_id}`}>
                   <div className="bg-gray-800 rounded-xl p-3 hover:bg-gray-750 border border-gray-700 hover:border-rose-500/30 transition-all">
-                    <p className="text-white text-xs font-medium line-clamp-2 leading-tight mb-1">{r.name}</p>
-                    <p className="text-rose-400 text-xs">{r.relation}</p>
+                    <p className="text-white text-xs font-medium line-clamp-2 leading-tight mb-1">{r.titulo}</p>
+                    <p className="text-rose-400 text-xs">{r.relacion}</p>
                   </div>
                 </Link>
               ))}
@@ -489,7 +487,7 @@ if (miResenia?.id_resenia) {
         <div className="fixed inset-0 bg-gray-950/80 backdrop-blur-sm flex items-center justify-center z-50 px-4">
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
             <h3 className="text-white font-bold mb-1">Añadir a lista</h3>
-            <p className="text-gray-500 text-sm mb-5 truncate">"{anime.title}"</p>
+            <p className="text-gray-500 text-sm mb-5 truncate">"{anime.titulo}"</p>
             <div className="space-y-2 mb-4">
               {listas?.map(lista => (
                 <button

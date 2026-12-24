@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { jikanAPI, listasAPI } from '@/lib/api';
+import { anilistAPI, listasAPI } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { Search, Star, Plus, Loader2, SlidersHorizontal, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -53,7 +53,7 @@ const buildSearchParams = () => {
 
   const { data: results, isLoading: searching } = useQuery({
   queryKey: ['search', search, filters],
-  queryFn: () => jikanAPI.search(search, 1, filters).then(r => r.data),
+  queryFn: () => anilistAPI.search(search, 1).then(r => r.data),
   enabled: search.length > 2 || hasFilters
 });
 
@@ -74,8 +74,8 @@ const buildSearchParams = () => {
   const handleAdd = async () => {
     if (!selectedList) { toast.error('Selecciona una lista'); return; }
     try {
-      await listasAPI.addAnime(selectedList, { malId: selectedAnime.mal_id });
-      toast.success(`"${selectedAnime.title}" añadido`);
+      await listasAPI.addAnime(selectedList, { anilistId: selectedAnime.anilist_id });
+      toast.success(`"${selectedAnime.titulo}" añadido`);
       setSelectedAnime(null);
       setSelectedList('');
       queryClient.invalidateQueries(['listas']);
@@ -87,7 +87,7 @@ const buildSearchParams = () => {
   if (loading || !user) return null;
 const animes = (results?.data || []).filter(anime => {
   if (!filters.año) return true;
-  const año = anime.aired?.from ? new Date(anime.aired.from).getFullYear() : null;
+  const año = anime.anio;
   return año === parseInt(filters.año);
 });
 
@@ -231,25 +231,20 @@ const animes = (results?.data || []).filter(anime => {
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
               {animes.map(anime => (
                 <div
-                  key={anime.mal_id}
+                  key={anime.anilist_id}
                   className="group relative bg-gray-900 rounded-xl overflow-hidden border border-gray-800 hover:border-rose-500/40 transition-all duration-300 hover:-translate-y-1"
                 >
-                  <div className="relative aspect-[2/3] overflow-hidden cursor-pointer" onClick={() => router.push(`/anime/${anime.mal_id}`)}>
-                    <img src={anime.images?.jpg?.image_url} alt={anime.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <div className="relative aspect-[2/3] overflow-hidden cursor-pointer" onClick={() => router.push(`/anime/${anime.anilist_id}`)}>
+                    <img src={anime.imagen} alt={anime.titulo} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                     {anime.score && (
                       <div className="absolute top-2 right-2 bg-gray-950/80 text-yellow-400 text-xs font-bold px-2 py-1 rounded-lg flex items-center gap-1">
                         <Star size={10} fill="currentColor" /> {anime.score}
                       </div>
                     )}
-                    {anime.type && (
-                      <div className="absolute top-2 left-2 bg-gray-950/80 text-gray-400 text-xs px-1.5 py-0.5 rounded-md">
-                        {anime.type}
-                      </div>
-                    )}
                   </div>
                   <div className="p-2">
-                    <h3 className="text-white text-xs font-semibold line-clamp-2 leading-tight cursor-pointer hover:text-rose-400" onClick={() => router.push(`/anime/${anime.mal_id}`)}>{anime.title}</h3>
-                    {anime.episodes > 0 && <p className="text-gray-500 text-xs mt-0.5">{anime.episodes} eps</p>}
+                    <h3 className="text-white text-xs font-semibold line-clamp-2 leading-tight cursor-pointer hover:text-rose-400" onClick={() => router.push(`/anime/${anime.anilist_id}`)}>{anime.titulo}</h3>
+                    {anime.episodios > 0 && <p className="text-gray-500 text-xs mt-0.5">{anime.episodios} eps</p>}
                   </div>
                   <button
                     onClick={(e) => { e.stopPropagation(); setSelectedAnime(anime); }}
@@ -276,15 +271,15 @@ const animes = (results?.data || []).filter(anime => {
         <div className="fixed inset-0 bg-gray-950/80 backdrop-blur-sm flex items-center justify-center z-50 px-4">
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
             <div className="flex gap-4 mb-6">
-              <img src={selectedAnime.images?.jpg?.image_url} alt={selectedAnime.title} className="w-16 h-24 object-cover rounded-lg shrink-0" />
+              <img src={selectedAnime.imagen} alt={selectedAnime.titulo} className="w-16 h-24 object-cover rounded-lg shrink-0" />
               <div>
-                <h3 className="text-white font-bold text-sm leading-tight mb-1">{selectedAnime.title}</h3>
+                <h3 className="text-white font-bold text-sm leading-tight mb-1">{selectedAnime.titulo}</h3>
                 {selectedAnime.score && (
                   <div className="flex items-center gap-1 text-yellow-400 text-xs">
                     <Star size={10} fill="currentColor" /> {selectedAnime.score}
                   </div>
                 )}
-                {selectedAnime.episodes > 0 && <p className="text-gray-500 text-xs mt-1">{selectedAnime.episodes} episodios</p>}
+                {selectedAnime.episodios > 0 && <p className="text-gray-500 text-xs mt-1">{selectedAnime.episodios} episodios</p>}
               </div>
             </div>
             <label className="block text-xs text-gray-400 mb-2 uppercase tracking-wider">Añadir a lista</label>

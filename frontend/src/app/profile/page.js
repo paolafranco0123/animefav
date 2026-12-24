@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { statsAPI, puntuacionesAPI, authAPI, jikanAPI } from '@/lib/api';
+import { statsAPI, puntuacionesAPI, authAPI, anilistAPI } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { Clock, Tv, Star, TrendingUp, Loader2, User, Mail, Pencil, X } from 'lucide-react';
 import Link from 'next/link';
@@ -12,20 +12,20 @@ import toast from 'react-hot-toast';
 
 
 const ANIMES_POPULARES = [
-  { nombre: 'Naruto', mal_id: 20 },
-  { nombre: 'One Piece', mal_id: 21 },
-  { nombre: 'Dragon Ball Z', mal_id: 813 },
-  { nombre: 'Attack on Titan', mal_id: 16498 },
-  { nombre: 'Demon Slayer', mal_id: 38000 },
-  { nombre: 'Fullmetal Alchemist', mal_id: 121 },
-  { nombre: 'Death Note', mal_id: 1535 },
-  { nombre: 'Sword Art Online', mal_id: 11757 },
-  { nombre: 'My Hero Academia', mal_id: 31964 },
-  { nombre: 'Hunter x Hunter', mal_id: 11061 },
-  { nombre: 'Bleach', mal_id: 269 },
-  { nombre: 'Tokyo Ghoul', mal_id: 22319 },
-  { nombre: 'Blue Lock', mal_id: 54866 },
-  { nombre: 'Cowboy Bebop', mal_id: 1 },
+  { nombre: 'Naruto', anilist_id: 20 },
+  { nombre: 'One Piece', anilist_id: 21 },
+  { nombre: 'Dragon Ball Z', anilist_id: 813 },
+  { nombre: 'Attack on Titan', anilist_id: 16498 },
+  { nombre: 'Demon Slayer', anilist_id: 101922 },
+  { nombre: 'Fullmetal Alchemist', anilist_id: 121 },
+  { nombre: 'Death Note', anilist_id: 1535 },
+  { nombre: 'Sword Art Online', anilist_id: 11757 },
+  { nombre: 'My Hero Academia', anilist_id: 21459 },
+  { nombre: 'Hunter x Hunter', anilist_id: 11061 },
+  { nombre: 'Bleach', anilist_id: 269 },
+  { nombre: 'Tokyo Ghoul', anilist_id: 20605 },
+  { nombre: 'Blue Lock', anilist_id: 163147 },
+  { nombre: 'Cowboy Bebop', anilist_id: 1 },
 ];
 
 function AvatarModal({ onClose, onSelect }) {
@@ -35,16 +35,10 @@ function AvatarModal({ onClose, onSelect }) {
   const fileInputRef = useRef(null);
 
   // Los personajes se piden a nuestro backend, que los cachea en Redis
-  // y sigue respondiendo con datos guardados si Jikan está caído.
+  // y sigue respondiendo con datos guardados si AniList está caído.
   const { data: personajes, isLoading, isError, refetch } = useQuery({
-    queryKey: ['avatar-personajes', animeActivo.mal_id],
-    queryFn: async () => {
-      const res = await jikanAPI.getCharacters(animeActivo.mal_id);
-      return res.data.data?.filter(c =>
-        c.character?.images?.jpg?.image_url &&
-        !c.character.images.jpg.image_url.includes('questionmark')
-      ) || [];
-    },
+    queryKey: ['avatar-personajes', animeActivo.anilist_id],
+    queryFn: () => anilistAPI.getCharacters(animeActivo.anilist_id).then(r => r.data.data),
     staleTime: Infinity,
     retry: 1,
   });
@@ -127,10 +121,10 @@ function AvatarModal({ onClose, onSelect }) {
           <div className="flex gap-2 flex-wrap mb-4">
             {ANIMES_POPULARES.map(anime => (
               <button
-                key={anime.mal_id}
+                key={anime.anilist_id}
                 onClick={() => setAnimeActivo(anime)}
                 className={`text-xs px-3 py-1.5 rounded-lg transition-all border ${
-                  animeActivo.mal_id === anime.mal_id
+                  animeActivo.anilist_id === anime.anilist_id
                     ? 'bg-rose-600 border-rose-500 text-white'
                     : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600 hover:text-white'
                 }`}
@@ -160,18 +154,18 @@ function AvatarModal({ onClose, onSelect }) {
             <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 max-h-80 overflow-y-auto pr-1">
               {personajes?.map(c => (
                 <button
-                  key={c.character.mal_id}
-                  onClick={() => onSelect(c.character.images.jpg.image_url)}
+                  key={c.id}
+                  onClick={() => onSelect(c.imagen)}
                   className="group relative aspect-square rounded-xl overflow-hidden border-2 border-transparent hover:border-rose-500 transition-all"
-                  title={c.character.name}
+                  title={c.nombre}
                 >
                   <img
-                    src={c.character.images.jpg.image_url}
-                    alt={c.character.name}
+                    src={c.imagen}
+                    alt={c.nombre}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-gray-950/80 to-transparent p-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <p className="text-white text-xs text-center truncate">{c.character.name}</p>
+                    <p className="text-white text-xs text-center truncate">{c.nombre}</p>
                   </div>
                 </button>
               ))}

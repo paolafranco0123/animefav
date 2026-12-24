@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { jikanAPI, listasAPI } from '@/lib/api';
+import { anilistAPI, listasAPI } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
@@ -18,14 +18,14 @@ const LIST_ICONS = {
 };
 
 function AnimeCard({ anime, onAdd }) {
-  const title = anime.title || anime.titulo;
-  const image = anime.images?.jpg?.image_url || anime.imagen_portada;
+  const title = anime.titulo;
+  const image = anime.imagen;
   const score = anime.score;
-  const episodes = anime.episodes || anime.num_episodios;
+  const episodes = anime.episodios;
   const router = useRouter();
 
   return (
-    <div className="group relative bg-gray-900 rounded-xl overflow-hidden border border-gray-800 hover:border-rose-500/40 transition-all duration-300 hover:-translate-y-1 cursor-pointer" onClick={() => router.push(`/anime/${anime.mal_id}`)}>
+    <div className="group relative bg-gray-900 rounded-xl overflow-hidden border border-gray-800 hover:border-rose-500/40 transition-all duration-300 hover:-translate-y-1 cursor-pointer" onClick={() => router.push(`/anime/${anime.anilist_id}`)}>
       <div className="relative aspect-[2/3] overflow-hidden">
         <img src={image} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
         {score && (
@@ -34,7 +34,7 @@ function AnimeCard({ anime, onAdd }) {
           </div>
         )}
         <button
-          onClick={(e) => { e.stopPropagation(); onAdd(anime.mal_id, title); }}
+          onClick={(e) => { e.stopPropagation(); onAdd(anime.anilist_id, title); }}
           className="absolute top-2 left-2 bg-rose-600 hover:bg-rose-500 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all shadow-lg"
         >
           <Plus size={12} />
@@ -50,7 +50,7 @@ function AnimeCard({ anime, onAdd }) {
 
 // para q funcionen algunos animes bug 
 const dedupe = (arr) => arr
-  ? [...new Map(arr.map(a => [a.mal_id, a])).values()]
+  ? [...new Map(arr.map(a => [a.anilist_id, a])).values()]
   : []; 
 
 
@@ -59,7 +59,7 @@ export default function HomePage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [search, setSearch] = useState('');
-  const [addingTo, setAddingTo] = useState(null); // {malId, titulo}
+  const [addingTo, setAddingTo] = useState(null); // {anilistId, titulo}
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -68,19 +68,19 @@ export default function HomePage() {
 
   const { data: topData, isLoading: loadingTop } = useQuery({
     queryKey: ['top-anime'],
-    queryFn: () => jikanAPI.getTop(1).then(r => r.data),
+    queryFn: () => anilistAPI.getTop(1).then(r => r.data),
     enabled: !!user
   });
 
   const { data: seasonData, isLoading: loadingSeason } = useQuery({
     queryKey: ['current-season'],
-    queryFn: () => jikanAPI.getCurrentSeason().then(r => r.data),
+    queryFn: () => anilistAPI.getCurrentSeason().then(r => r.data),
     enabled: !!user
   });
 
   const { data: searchData, isLoading: loadingSearch } = useQuery({
     queryKey: ['search-home', search],
-    queryFn: () => jikanAPI.search(search).then(r => r.data),
+    queryFn: () => anilistAPI.search(search).then(r => r.data),
     enabled: search.length > 2
   });
 
@@ -97,7 +97,7 @@ export default function HomePage() {
 
   const handleAddToList = async (listaId) => {
     try {
-      await listasAPI.addAnime(listaId, { malId: Number(addingTo.malId) });
+      await listasAPI.addAnime(listaId, { anilistId: Number(addingTo.anilistId) });
       toast.success(`"${addingTo.titulo}" añadido`);
       setAddingTo(null);
       queryClient.invalidateQueries(['listas']);
@@ -156,7 +156,7 @@ if (loading || !user) return null;
               <p className="text-xs text-gray-500 mb-3">Resultados para "{search}"</p>
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
                 {searchResults.map(anime => (
-                  <AnimeCard key={anime.mal_id} anime={anime} onAdd={(malId, titulo) => setAddingTo({ malId, titulo })} />
+                  <AnimeCard key={anime.anilist_id} anime={anime} onAdd={(anilistId, titulo) => setAddingTo({ anilistId, titulo })} />
                 ))}
               </div>
             </div>
@@ -204,7 +204,7 @@ if (loading || !user) return null;
             </div>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
-              {topAnimes.map(anime => <AnimeCard key={anime.mal_id} anime={anime} onAdd={(malId, titulo) => setAddingTo({ malId, titulo })} />)}
+              {topAnimes.map(anime => <AnimeCard key={anime.anilist_id} anime={anime} onAdd={(anilistId, titulo) => setAddingTo({ anilistId, titulo })} />)}
             </div>
           )}
         </section>
@@ -224,7 +224,7 @@ if (loading || !user) return null;
             </div>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
-              {seasonAnimes.map(anime => <AnimeCard key={anime.mal_id} anime={anime} onAdd={(malId, titulo) => setAddingTo({ malId, titulo })} />)}
+              {seasonAnimes.map(anime => <AnimeCard key={anime.anilist_id} anime={anime} onAdd={(anilistId, titulo) => setAddingTo({ anilistId, titulo })} />)}
             </div>
           )}
         </section>

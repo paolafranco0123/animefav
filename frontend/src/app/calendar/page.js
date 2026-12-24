@@ -3,35 +3,16 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { jikanAPI } from '@/lib/api';
+import { anilistAPI } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { Loader2, Clock, Tv } from 'lucide-react';
 
-// Convierte hora JST (UTC+9) a hora española (UTC+1 invierno / UTC+2 verano)
-function jstToSpain(timeStr) {
-  if (!timeStr) return null;
-  const [h, m] = timeStr.split(':').map(Number);
-  // JST es UTC+9, España en invierno UTC+1 (diferencia -8h), verano UTC+2 (-7h)
-  const now = new Date();
-  const month = now.getMonth() + 1;
-  const isDST = month >= 3 && month <= 10; // aproximación horario verano
-  const offset = isDST ? -8 : -9;
-  let spainH = (h + offset + 24) % 24;
-  return `${String(spainH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-}
-
-const DIAS = {
-  'Mondays':    'Lunes',
-  'Tuesdays':   'Martes',
-  'Wednesdays': 'Miércoles',
-  'Thursdays':  'Jueves',
-  'Fridays':    'Viernes',
-  'Saturdays':  'Sábado',
-  'Sundays':    'Domingo',
-  'Unknown':    'Sin fecha',
-};
-
-const DIA_ORDER = ['Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays','Sundays','Unknown'];
+const ZONA = 'Europe/Madrid';
+const DIAS_SEMANA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo', 'sin fecha'];
+const diaDe = (iso) =>
+  iso ? new Intl.DateTimeFormat('es-ES', { weekday: 'long', timeZone: ZONA }).format(new Date(iso)) : 'sin fecha';
+const horaDe = (iso) =>
+  new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: ZONA }).format(new Date(iso));
 
 export default function CalendarPage() {
   const { user, loading } = useAuth();
@@ -43,7 +24,7 @@ export default function CalendarPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['calendario'],
-    queryFn: () => jikanAPI.getCalendario().then(r => r.data),
+    queryFn: () => anilistAPI.getCalendario().then(r => r.data),
     enabled: !!user
   });
 
@@ -52,8 +33,8 @@ export default function CalendarPage() {
   const animes = data?.data || [];
 
   // Agrupar por día de emisión
-  const porDia = DIA_ORDER.reduce((acc, dia) => {
-    const items = animes.filter(a => a.dia_emision === dia);
+  const porDia = DIAS_SEMANA.reduce((acc, dia) => {
+    const items = animes.filter(a => diaDe(a.proxima_emision) === dia);
     if (items.length > 0) acc[dia] = items;
     return acc;
   }, {});
@@ -82,13 +63,13 @@ export default function CalendarPage() {
             {Object.entries(porDia).map(([dia, items]) => (
               <div key={dia}>
                 <div className="flex items-center gap-3 mb-4">
-                  <h2 className="text-white font-bold">{DIAS[dia]}</h2>
+                  <h2 className="text-white font-bold capitalize">{dia}</h2>
                   <div className="flex-1 h-px bg-gray-800" />
                   <span className="text-gray-600 text-xs">{items.length} anime{items.length > 1 ? 's' : ''}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {items.map(anime => (
-                    <div key={anime.mal_id} className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden flex gap-3 p-3 hover:border-gray-700 transition-colors">
+                    <div key={anime.anilist_id} className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden flex gap-3 p-3 hover:border-gray-700 transition-colors">
                       <img
                         src={anime.imagen}
                         alt={anime.titulo}
@@ -96,10 +77,10 @@ export default function CalendarPage() {
                       />
                       <div className="flex-1 min-w-0">
                         <h3 className="text-white text-sm font-semibold line-clamp-2 leading-tight mb-2">{anime.titulo}</h3>
-                        {anime.hora_emision && (
+                        {anime.proxima_emision && (
                           <div className="flex items-center gap-1 text-gray-500 text-xs mb-1">
                             <Clock size={11} />
-                            <span>{jstToSpain(anime.hora_emision)} (España)</span>
+                            <span>Ep. {anime.proximo_episodio} · {horaDe(anime.proxima_emision)} (España)</span>
                           </div>
                         )}
                         <div className="flex items-center gap-1 text-gray-500 text-xs mb-2">

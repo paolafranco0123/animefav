@@ -62,16 +62,14 @@ export const adminAPI = {
    getEstadisticas: () => api.get('/admin/estadisticas'),
 };
 
-export const jikanAPI = {
-  search: (query, page = 1, filters = {}) => 
-    api.get('/jikan/search', { params: { query, page, ...filters } }),
-  getById: (malId) => api.get(`/jikan/anime/${malId}`),
-  getCharacters: (malId) => api.get(`/jikan/anime/${malId}/characters`),
-  getTop: (page = 1) => api.get(`/jikan/top?page=${page}`),
-  getCurrentSeason: () => api.get('/jikan/season/now'),
-  getGenres: () => api.get('/jikan/genres'),
-  getCalendario: () => api.get('/jikan/calendario'),
-  import: (malId) => api.post(`/jikan/import/${malId}`)
+export const anilistAPI = {
+  search: (query, page = 1) => api.get('/anilist/search', { params: { query, page } }),
+  getById: (id) => api.get(`/anilist/anime/${id}`),
+  getCharacters: (id) => api.get(`/anilist/anime/${id}/characters`),
+  getTop: (page = 1) => api.get('/anilist/top', { params: { page } }),
+  getCurrentSeason: () => api.get('/anilist/season/now'),
+  getCalendario: () => api.get('/anilist/calendario'),
+  import: (id) => api.post(`/anilist/import/${id}`)
 };
 
 export const puntuacionesAPI = {
