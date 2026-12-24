@@ -22,8 +22,7 @@ const TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'];
 
 const upload = multer({
   storage,
-  // +1 byte: Multer rechaza también los archivos que miden justo el límite.
-  limits: { fileSize: MAX_AVATAR_MB * 1024 * 1024 + 1, files: 1 },
+  limits: { fileSize: MAX_AVATAR_MB * 1024 * 1024, files: 1 },
   // Primer filtro por el tipo declarado; Cloudinary comprueba después el formato real.
   fileFilter: (req, file, cb) => {
     if (TIPOS_PERMITIDOS.includes(file.mimetype)) return cb(null, true);
