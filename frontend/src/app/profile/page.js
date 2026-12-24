@@ -102,8 +102,8 @@ function AvatarModal({ onClose, onSelect }) {
                 formData.append('avatar', file);
                 const res = await authAPI.uploadAvatar(formData);
                 onSelect(res.data.avatar);
-              } catch {
-                toast.error('Error al subir la imagen');
+              } catch (error) {
+                toast.error(error.response?.data?.error || 'Error al subir la imagen');
               } finally {
                 setUploading(false);
               }
