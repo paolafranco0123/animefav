@@ -90,7 +90,6 @@ const updateAvatar = async (req, res) => {
   try {
     const userId = req.user.id;
     const { avatar } = req.body;
-    if (!avatar) return res.status(400).json({ error: 'URL de avatar requerida' });
     await User.updateAvatar(userId, avatar);
     res.json({ message: 'Avatar actualizado', avatar });
   } catch (error) {

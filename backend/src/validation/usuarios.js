@@ -36,4 +36,21 @@ const login = z.object({ email: credencial.trim(), password: credencial });
 
 const perfil = z.object({ nombre });
 
-module.exports = { registro, login, perfil };
+// Personajes de MyAnimeList o fotos subidas a nuestra cuenta de Cloudinary.
+// Admitir cualquier URL permitiría usar imágenes de rastreo como avatar.
+const esAvatarPermitido = (valor) => {
+  if (!URL.canParse(valor)) return false;
+  const { origin, username, pathname } = new URL(valor);
+  if (username) return false;
+  if (origin === 'https://cdn.myanimelist.net') return true;
+  return origin === 'https://res.cloudinary.com' && pathname.startsWith(`/${process.env.CLOUDINARY_CLOUD_NAME}/`);
+};
+
+const avatar = z.object({
+  avatar: z
+    .string({ error: 'URL de avatar requerida' })
+    .max(500, 'La URL del avatar es demasiado larga')
+    .refine(esAvatarPermitido, 'La URL del avatar no está permitida'),
+});
+
+module.exports = { registro, login, perfil, avatar };

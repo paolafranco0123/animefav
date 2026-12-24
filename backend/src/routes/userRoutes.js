@@ -12,7 +12,7 @@ router.post('/register', registerLimiter, validar({ body: esquemas.registro }), 
 router.post('/login', loginLimiter, validar({ body: esquemas.login }), userController.login);
 router.get('/verify/:token', userController.verifyEmail);
 router.get('/profile', authMiddleware, userController.getProfile);
-router.put('/avatar', authMiddleware, userController.updateAvatar);
+router.put('/avatar', authMiddleware, validar({ body: esquemas.avatar }), userController.updateAvatar);
 router.put('/profile', authMiddleware, validar({ body: esquemas.perfil }), userController.updateProfile);
 
 module.exports = router;
