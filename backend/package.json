@@ -8,7 +8,6 @@
     "dev": "nodemon server.js",
     "test": "jest",
     "test:watch": "jest --watch"
-    
   },
   "keywords": [],
   "author": "",
@@ -21,6 +20,7 @@
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^4.18.2",
+    "express-rate-limit": "^8.7.6",
     "jikan-node": "^1.2.1",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.1.1",
@@ -28,6 +28,7 @@
     "mysql2": "^3.16.0",
     "node-fetch": "^2.7.0",
     "nodemailer": "^6.9.0",
+    "rate-limit-redis": "^6.0.2",
     "redis": "^5.11.0",
     "resend": "^6.18.0"
   },
@@ -42,5 +43,4 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   }
- 
 }

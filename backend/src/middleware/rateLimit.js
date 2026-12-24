@@ -1,0 +1,43 @@
+const { rateLimit } = require('express-rate-limit');
+const { RedisStore } = require('rate-limit-redis');
+const redis = require('../config/redis');
+
+const MINUTO = 60 * 1000;
+
+// Los contadores se guardan en Redis para que todos los contenedores del
+// backend compartan el mismo límite. Si Redis no está disponible se deja pasar
+// la petición: es preferible quedarse sin límite un rato a dejar la web caída.
+const createLimiter = ({ name, message = 'Demasiadas peticiones. Inténtalo más tarde.', ...options }) =>
+  rateLimit({
+    standardHeaders: true,
+    legacyHeaders: false,
+    passOnStoreError: true,
+    message: { error: message, code: 'RATE_LIMITED' },
+    store: new RedisStore({
+      prefix: `rl:${name}:`,
+      sendCommand: (...args) => redis.sendCommand(args),
+    }),
+    ...options,
+  });
+
+const apiLimiter = createLimiter({ name: 'api', windowMs: 15 * MINUTO, limit: 1000 });
+
+// Solo cuentan los intentos fallidos.
+const loginLimiter = createLimiter({
+  name: 'login',
+  windowMs: 15 * MINUTO,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  message: 'Demasiados intentos de inicio de sesión. Espera 15 minutos.',
+});
+
+const registerLimiter = createLimiter({
+  name: 'register',
+  windowMs: 60 * MINUTO,
+  limit: 10,
+  message: 'Demasiados intentos de registro. Espera una hora.',
+});
+
+const jikanLimiter = createLimiter({ name: 'jikan', windowMs: MINUTO, limit: 60 });
+
+module.exports = { createLimiter, apiLimiter, loginLimiter, registerLimiter, jikanLimiter };

@@ -9,10 +9,16 @@ validateEnv();
 
 const express = require('express');
 const cors = require('cors');
+const { apiLimiter, jikanLimiter } = require('./middleware/rateLimit');
 
 const app = express();
 
+// Número de proxies de confianza por delante (p. ej. 1 con Nginx), para que el
+// límite de peticiones use la IP real del cliente y no la del proxy.
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
+
 app.use(cors());
+app.use('/api', apiLimiter);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -30,7 +36,7 @@ const statsRoutes = require('./routes/statsRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
 app.use('/api/users', userRoutes);
-app.use('/api/jikan', jikanRoutes);
+app.use('/api/jikan', jikanLimiter, jikanRoutes);
 app.use('/api/animes', animeRoutes);
 app.use('/api/listas', listaRoutes);
 app.use('/api/puntuaciones', puntuacionRoutes);

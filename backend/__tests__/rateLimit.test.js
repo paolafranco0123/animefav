@@ -1,0 +1,91 @@
+// Límite de peticiones con contadores en Redis.
+const express = require('express');
+const request = require('supertest');
+const app = require('../src/app');
+const db = require('../src/config/database');
+const redis = require('../src/config/redis');
+
+const borrarContadores = async () => {
+  const claves = await redis.keys('rl:*');
+  if (claves.length > 0) await redis.del(claves);
+};
+
+const esperarRedis = async () => {
+  while (!redis.isReady) await new Promise((r) => setTimeout(r, 20));
+};
+
+describe('Límite de peticiones', () => {
+  beforeAll(esperarRedis);
+  beforeEach(borrarContadores);
+
+  afterAll(async () => {
+    await borrarContadores();
+    await db.end();
+  });
+
+  it('comparte el contador entre varias instancias del backend', async () => {
+    const { createLimiter } = require('../src/middleware/rateLimit');
+    const crearInstancia = () => {
+      const instancia = express();
+      instancia.use(createLimiter({ name: 'test', windowMs: 60000, limit: 2 }));
+      instancia.get('/', (req, res) => res.json({ ok: true }));
+      return instancia;
+    };
+    const a = crearInstancia();
+    const b = crearInstancia();
+
+    expect((await request(a).get('/')).status).toBe(200);
+    expect((await request(b).get('/')).status).toBe(200);
+    expect((await request(a).get('/')).status).toBe(429);
+    expect((await request(b).get('/')).status).toBe(429);
+  });
+
+  it('bloquea el login tras 10 intentos fallidos', async () => {
+    const intentar = () =>
+      request(app).post('/api/users/login').send({ email: 'noexiste@animefav.test', password: 'mala' });
+
+    for (let i = 0; i < 10; i++) expect((await intentar()).status).toBe(401);
+
+    const res = await intentar();
+    expect(res.status).toBe(429);
+    expect(res.body.error).toMatch(/demasiados intentos/i);
+    expect(res.headers['retry-after']).toBeDefined();
+  });
+
+  it('bloquea el registro tras 10 peticiones', async () => {
+    const intentar = () => request(app).post('/api/users/register').send({});
+
+    for (let i = 0; i < 10; i++) expect((await intentar()).status).toBe(400);
+    expect((await intentar()).status).toBe(429);
+  });
+
+  it('aplica un límite propio a las rutas de Jikan', async () => {
+    const res = await request(app).get('/api/jikan/calendario');
+    expect(res.headers['ratelimit-limit']).toBe('60');
+  });
+
+  it('si Redis está caído, la API sigue respondiendo', async () => {
+    const puerto = process.env.REDIS_PORT;
+    const avisos = ['warn', 'error'].map((m) => jest.spyOn(console, m).mockImplementation(() => {}));
+    let limitador;
+    let clienteCaido;
+    process.env.REDIS_PORT = '1'; // puerto cerrado
+    jest.isolateModules(() => {
+      clienteCaido = require('../src/config/redis');
+      const { createLimiter } = require('../src/middleware/rateLimit');
+      limitador = createLimiter({ name: 'caido', windowMs: 60000, limit: 1 });
+    });
+    process.env.REDIS_PORT = puerto;
+
+    const instancia = express();
+    instancia.use(limitador);
+    instancia.get('/', (req, res) => res.json({ ok: true }));
+
+    const res = await request(instancia).get('/').timeout(3000);
+    expect(res.status).toBe(200);
+    await expect(clienteCaido.get('x')).rejects.toThrow();
+
+    clienteCaido.destroy();
+    avisos.forEach((a) => a.mockRestore());
+  });
+});
