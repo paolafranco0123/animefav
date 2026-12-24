@@ -26,8 +26,10 @@ services:
     image: redis:7-alpine
     container_name: animefav_redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    # Sin "ports": el backend llega por la red interna; no se publica fuera de Docker.
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Falta REDIS_PASSWORD en .env}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD} # para que el healthcheck se autentique
     volumes:
       - redis_data:/data
     networks:
@@ -56,6 +58,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
       RESEND_API_KEY: ${RESEND_API_KEY}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}

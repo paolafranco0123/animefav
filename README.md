@@ -65,6 +65,7 @@ DB_USER=animefav_user
 DB_PASS=tu_password
 DB_NAME=animefav_db
 DB_ROOT_PASSWORD=tu_root_password
+REDIS_PASSWORD=tu_password_de_redis
 JWT_SECRET=genera_uno_aleatorio_de_minimo_32_caracteres
 RESEND_API_KEY=tu_api_key_de_resend
 CLOUDINARY_CLOUD_NAME=tu_cloud_name
