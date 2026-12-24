@@ -50,7 +50,7 @@ class Puntuacion {
   // Obtener todas las puntuaciones de un usuario
   static async getUserRatings(userId) {
     const query = `
-      SELECT p.*, a.titulo, a.imagen_portada
+      SELECT p.*, a.titulo, a.imagen_portada, a.anilist_id
       FROM Puntuacion p
       INNER JOIN Anime a ON p.id_anime = a.id_anime
       WHERE p.id_usuario = ?

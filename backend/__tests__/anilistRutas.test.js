@@ -104,4 +104,11 @@ describe('Rutas de AniList', () => {
     expect(mockBuscar).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'MOVIE', anio: 2020, puntuacion_min: 7, genero: 'Drama' }));
     expect((await request(app).get('/api/anilist/search?tipo=nada')).status).toBe(400);
   });
+
+  it('mis puntuaciones incluyen el ID de AniList para enlazar al detalle', async () => {
+    const { animeId } = (await importar(ID)).body;
+    await db.execute('INSERT INTO Puntuacion (id_usuario, id_anime, valor) VALUES (?, ?, ?)', [userId, animeId, 9]);
+    const res = await conSesion(request(app).get('/api/puntuaciones/my-ratings'));
+    expect(res.body).toEqual([expect.objectContaining({ id_anime: animeId, anilist_id: ID })]);
+  });
 });
