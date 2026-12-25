@@ -76,6 +76,20 @@ const updateList = async (req, res) => {
   }
 };
 
+// Hacer pública o privada una lista
+const updatePrivacidad = async (req, res) => {
+  try {
+    const { publica } = req.body;
+    if (!(await Lista.setPrivacidad(req.params.id, req.user.id, publica))) {
+      return res.status(404).json({ error: 'Lista no encontrada' });
+    }
+    res.json({ publica });
+  } catch (error) {
+    console.error('Error en updatePrivacidad:', error);
+    res.status(500).json({ error: 'Error al cambiar la privacidad de la lista' });
+  }
+};
+
 // Eliminar lista personalizada
 const deleteList = async (req, res) => {
   try {
@@ -229,6 +243,7 @@ module.exports = {
   createList,
   getListById,
   updateList,
+  updatePrivacidad,
   deleteList,
   addAnimeToList,
   removeAnimeFromList,

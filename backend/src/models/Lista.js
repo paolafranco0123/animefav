@@ -35,12 +35,12 @@ class Lista {
   // Obtener todas las listas de un usuario con contador de animes
   static async getByUserId(userId) {
     const query = `
-      SELECT l.id_lista, l.nombre, l.tipo, l.fecha_creacion, l.color,
+      SELECT l.id_lista, l.nombre, l.tipo, l.fecha_creacion, l.color, l.publica,
              COUNT(la.id_anime) as total_animes
       FROM Lista l
       LEFT JOIN Lista_Anime la ON l.id_lista = la.id_lista
       WHERE l.id_usuario = ?
-      GROUP BY l.id_lista, l.nombre, l.tipo, l.fecha_creacion, l.color
+      GROUP BY l.id_lista, l.nombre, l.tipo, l.fecha_creacion, l.color, l.publica
       ORDER BY l.tipo DESC, l.nombre ASC
     `;
     const [rows] = await db.execute(query, [userId]);
@@ -50,7 +50,7 @@ class Lista {
   // Obtener una lista específica
   static async findById(listaId, userId) {
     const query = `
-      SELECT id_lista, nombre, tipo, fecha_creacion 
+      SELECT id_lista, nombre, tipo, fecha_creacion, publica
       FROM Lista 
       WHERE id_lista = ? AND id_usuario = ?
     `;
@@ -70,6 +70,12 @@ class Lista {
     return result.affectedRows;
   }
   
+  // Hacer pública o privada cualquier lista propia
+  static async setPrivacidad(listaId, userId, publica) {
+    const [result] = await db.execute('UPDATE Lista SET publica = ? WHERE id_lista = ? AND id_usuario = ?', [publica, listaId, userId]);
+    return result.affectedRows;
+  }
+
   // Eliminar lista (solo personalizadas)
   static async delete(listaId, userId) {
     const query = `

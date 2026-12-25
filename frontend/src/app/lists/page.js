@@ -8,7 +8,7 @@ import { getFichas } from '@/lib/anilist';
 import AvisoAnilist from '@/components/AvisoAnilist';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Plus, Trash2, Edit2, Check, X, Loader2, Eye, CheckCircle, Clock, PauseCircle, XCircle, BookmarkPlus, ChevronLeft } from 'lucide-react';
+import { Plus, Trash2, Edit2, Check, X, Loader2, Eye, CheckCircle, Clock, PauseCircle, XCircle, BookmarkPlus, ChevronLeft, Lock, Globe } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const LIST_CONFIG = {
@@ -29,6 +29,16 @@ const COLOR_OPTIONS = {
   cyan:   { label: 'Cyan',    color: 'text-cyan-400',   bg: 'bg-cyan-950/40',   border: 'border-cyan-500/50',   accent: '#22d3ee' },
   gray:   { label: 'Gris',    color: 'text-gray-400',   bg: 'bg-gray-800/60',   border: 'border-gray-500/50',   accent: '#9ca3af' },
 };
+
+// Indica si la lista se ve en el perfil público
+function Privacidad({ publica }) {
+  const Icono = publica ? Globe : Lock;
+  return (
+    <span className="inline-flex items-center gap-1 text-gray-500 text-xs">
+      <Icono size={11} /> {publica ? 'Pública' : 'Privada'}
+    </span>
+  );
+}
 
 function ListsContent() {
   const { user, loading } = useAuth();
@@ -101,6 +111,15 @@ function ListsContent() {
     onError: () => toast.error('No se pudo actualizar')
   });
 
+  const privacidadMutation = useMutation({
+    mutationFn: ({ id, publica }) => listasAPI.setPrivacidad(id, publica),
+    onSuccess: (_, { publica }) => {
+      queryClient.invalidateQueries({ queryKey: ['listas'] });
+      toast.success(publica ? 'Ahora la lista es pública' : 'Ahora la lista es privada');
+    },
+    onError: () => toast.error('No se pudo cambiar la privacidad')
+  });
+
   const removeAnimeMutation = useMutation({
     mutationFn: ({ listaId, animeId }) => listasAPI.removeAnime(listaId, animeId),
     onSuccess: () => {
@@ -153,6 +172,23 @@ function ListsContent() {
               <h1 className="text-2xl font-black text-white">{listaActiva.nombre}</h1>
               <p className="text-gray-500 text-sm">{animesEnLista?.length || 0} animes</p>
             </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(listaActiva.publica)}
+              aria-label="Lista pública"
+              title={listaActiva.publica ? 'Cualquiera puede verla en tu perfil' : 'Solo la ves tú'}
+              disabled={privacidadMutation.isPending}
+              onClick={() => privacidadMutation.mutate({ id: listaActiva.id_lista, publica: !listaActiva.publica })}
+              className={`ml-auto flex items-center gap-2 text-xs font-medium px-3 py-2 rounded-xl border transition-colors disabled:opacity-50 ${
+                listaActiva.publica
+                  ? 'bg-green-500/10 border-green-500/30 text-green-400'
+                  : 'bg-gray-900 border-gray-700 text-gray-400 hover:text-white'
+              }`}
+            >
+              {listaActiva.publica ? <Globe size={14} /> : <Lock size={14} />}
+              {listaActiva.publica ? 'Pública' : 'Privada'}
+            </button>
           </div>
 
           {errorFichas && (
@@ -314,7 +350,8 @@ function ListsContent() {
                       </div>
 
                       {/* Nombre */}
-                      <p className={`font-bold text-sm ${config.color} mb-3`}>{lista.nombre}</p>
+                      <p className={`font-bold text-sm ${config.color}`}>{lista.nombre}</p>
+                      <div className="mb-3"><Privacidad publica={lista.publica} /></div>
 
                       {/* Mini portadas apiladas */}
                       {previews.length > 0 ? (
@@ -376,7 +413,7 @@ function ListsContent() {
                             })()}
                             <div>
                               <p className={`font-semibold text-sm ${colP.color}`}>{lista.nombre}</p>
-                              <p className="text-gray-600 text-xs mt-0.5">{lista.total_animes || 0} animes</p>
+                              <p className="text-gray-600 text-xs mt-0.5">{lista.total_animes || 0} animes · <Privacidad publica={lista.publica} /></p>
                             </div>
                           </button>
                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">

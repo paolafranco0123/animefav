@@ -50,6 +50,7 @@ export const listasAPI = {
   getAll: () => api.get('/listas'),
   create: (nombre, color) => api.post('/listas', { nombre, color }),
   update: (id, nombre) => api.put(`/listas/${id}`, { nombre }),
+  setPrivacidad: (id, publica) => api.patch(`/listas/${id}/privacidad`, { publica }),
   delete: (id) => api.delete(`/listas/${id}`),
   getAnimes: (id) => api.get(`/listas/${id}/animes`),
   // El total de episodios solo se usa en «Completed», donde se marcan todos como vistos.
