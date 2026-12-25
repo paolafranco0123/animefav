@@ -2,7 +2,7 @@
 // comprueba que no acepta datos falsos ni deja cambiar lo ya guardado.
 jest.mock('../src/middleware/rateLimit', () => {
   const pasar = (req, res, next) => next();
-  return { apiLimiter: pasar, loginLimiter: pasar, registerLimiter: pasar, anilistLimiter: pasar, guardarAnimeLimiter: pasar };
+  return { apiLimiter: pasar, loginLimiter: pasar, registerLimiter: pasar, guardarAnimeLimiter: pasar };
 });
 
 const request = require('supertest');
@@ -90,6 +90,20 @@ describe('Guardar un anime de AniList', () => {
 
   it('admite un anime sin portada', async () => {
     expect((await guardar({ imagen: null })).status).toBe(201);
+  });
+
+  it('mis puntuaciones y los animes vistos incluyen el ID de AniList', async () => {
+    const { animeId } = (await guardar()).body;
+    const [lista] = await db.execute('INSERT INTO Lista (nombre, id_usuario) VALUES (?, ?)', ['Watching', userId]);
+    await conSesion(request(app).post(`/api/listas/${lista.insertId}/animes`)).send({ animeId });
+    await conSesion(request(app).post(`/api/puntuaciones/animes/${animeId}/rate`)).send({ valor: 9 });
+    const puntuaciones = await conSesion(request(app).get('/api/puntuaciones/my-ratings'));
+    expect(puntuaciones.body).toEqual([expect.objectContaining({ id_anime: animeId, anilist_id: ID })]);
+
+    const vistos = async () => (await conSesion(request(app).get('/api/stats'))).body.animes_vistos;
+    expect(await vistos()).toEqual([]);
+    await conSesion(request(app).patch(`/api/listas/${lista.insertId}/animes/${animeId}/progress`)).send({ episodios_vistos: 1 });
+    expect(await vistos()).toEqual([ID]);
   });
 
   it('dice si un anime ya está guardado, sin guardarlo', async () => {

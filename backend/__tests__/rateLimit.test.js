@@ -60,11 +60,6 @@ describe('Límite de peticiones', () => {
     expect((await intentar()).status).toBe(429);
   });
 
-  it('aplica un límite propio a las rutas de AniList', async () => {
-    const res = await request(app).get('/api/anilist/calendario');
-    expect(res.headers['ratelimit-limit']).toBe('60');
-  });
-
   it('limita cuántos animes se pueden guardar por minuto', async () => {
     const token = jwt.sign({ id: 1, rol: 'user' }, process.env.JWT_SECRET);
     const guardar = () => request(app).post('/api/animes/anilist').set('Authorization', `Bearer ${token}`).send({});

@@ -73,15 +73,6 @@ static async getAll(limit = 50, offset = 0) {
     }
   }
 
-  // Un anime guardado antes de usar AniList se reconoce por su ID de MyAnimeList.
-  static async vincularPorMal(malId, anilistId) {
-    if (!malId) return null;
-    const [rows] = await db.execute('SELECT id_anime FROM Anime WHERE mal_id = ? AND anilist_id IS NULL LIMIT 1', [malId]);
-    if (!rows[0]) return null;
-    await db.execute('UPDATE Anime SET anilist_id = ? WHERE id_anime = ?', [anilistId, rows[0].id_anime]);
-    return rows[0].id_anime;
-  }
-
   // Buscar animes por título
   static async searchByTitle(titulo) {
     const query = 'SELECT * FROM Anime WHERE titulo LIKE ? ORDER BY titulo LIMIT 50';
@@ -120,20 +111,6 @@ static async getAll(limit = 50, offset = 0) {
     const [rows] = await db.execute(query, [animeId]);
     return rows;
   }
-  
-  // Asignar géneros a un anime
-static async assignGenres(animeId, genreIds) {
-  if (!genreIds || genreIds.length === 0) return;
-  
-  const values = genreIds.map(genreId => [animeId, genreId]);
-  const placeholders = values.map(() => '(?, ?)').join(', ');
-  const flatValues = values.flat();
-  
-  await db.execute(
-    `INSERT IGNORE INTO Anime_Genero (id_anime, id_genero) VALUES ${placeholders}`,
-    flatValues
-  );
-}
 }
 
 module.exports = Anime;

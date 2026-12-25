@@ -49,9 +49,7 @@ const registerLimiter = createLimiter({
   message: 'Demasiados intentos de registro. Espera una hora.',
 });
 
-const anilistLimiter = createLimiter({ name: 'anilist', windowMs: MINUTO, limit: 60 });
-
 // Impide llenar el catálogo de animes inventados.
 const guardarAnimeLimiter = createLimiter({ name: 'guardar-anime', windowMs: MINUTO, limit: 30 });
 
-module.exports = { createLimiter, apiLimiter, loginLimiter, registerLimiter, anilistLimiter, guardarAnimeLimiter };
+module.exports = { createLimiter, apiLimiter, loginLimiter, registerLimiter, guardarAnimeLimiter };

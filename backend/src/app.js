@@ -10,7 +10,7 @@ validateEnv();
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const { apiLimiter, anilistLimiter } = require('./middleware/rateLimit');
+const { apiLimiter } = require('./middleware/rateLimit');
 
 const app = express();
 
@@ -46,7 +46,6 @@ app.get('/', (req, res) => {
 });
 
 const userRoutes = require('./routes/userRoutes');
-const anilistRoutes = require('./routes/anilistRoutes');
 const animeRoutes = require('./routes/animeRoutes');
 const listaRoutes = require('./routes/listaRoutes');
 const puntuacionRoutes = require('./routes/puntuacionRoutes');
@@ -55,7 +54,6 @@ const statsRoutes = require('./routes/statsRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
 app.use('/api/users', userRoutes);
-app.use('/api/anilist', anilistLimiter, anilistRoutes);
 app.use('/api/animes', animeRoutes);
 app.use('/api/listas', listaRoutes);
 app.use('/api/puntuaciones', puntuacionRoutes);

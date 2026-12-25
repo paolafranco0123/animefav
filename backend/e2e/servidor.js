@@ -7,10 +7,10 @@ if (process.env.NODE_ENV !== 'test' || process.env.DB_NAME !== BD) {
 }
 
 const express = require('express');
-const { ID_MINIMO } = require('./catalogo');
 const { instalar, correos, subidas } = require('./simulaciones');
 
 const DOMINIO = '@e2e.animefav.test';
+const ID_MINIMO = 2100000000; // los animes inventados de frontend/e2e/anilist.js
 
 async function main() {
   await instalar();

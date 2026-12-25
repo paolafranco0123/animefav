@@ -43,7 +43,7 @@ describe('Identificadores y reseñas', () => {
       ['get', `/api/puntuaciones/animes/${id}/average`],
       ['get', `/api/resenias/${id}`],
       ['get', `/api/resenias/anime/${id}`],
-      ['get', `/api/anilist/anime/${id}`],
+      ['get', `/api/animes/anilist/${id}`],
       ['delete', `/api/admin/resenias/${id}`],
     ];
     const estados = [];

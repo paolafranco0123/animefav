@@ -3,7 +3,6 @@
 const http = require('http');
 const https = require('https');
 const nodemailer = require('nodemailer');
-const { ANIMES } = require('./catalogo');
 
 const correos = [];
 const subidas = [];
@@ -18,24 +17,6 @@ const responder = (res, estado, datos) => {
   res.end(JSON.stringify(datos));
 };
 
-async function anilist(req, res) {
-  const { query, variables = {} } = JSON.parse(await leerCuerpo(req));
-
-  if (query.includes('Media(id: $id')) {
-    const Media = ANIMES.find((anime) => anime.id === variables.id);
-    return Media ? responder(res, 200, { data: { Media } }) : responder(res, 404, { errors: [{ message: 'Not Found.' }], data: { Media: null } });
-  }
-  if (query.includes('Page(')) {
-    const busqueda = variables.search?.toLowerCase();
-    const media = ANIMES.filter((anime) =>
-      (!busqueda || anime.title.romaji.toLowerCase().includes(busqueda)) &&
-      (!variables.format || anime.format === variables.format) &&
-      (!variables.ids || variables.ids.includes(anime.id)));
-    return responder(res, 200, { data: { Page: { pageInfo: { currentPage: variables.page ?? 1, hasNextPage: false }, media } } });
-  }
-  responder(res, 400, { errors: [{ message: 'Consulta sin simular' }] });
-}
-
 async function cloudinary(req, res) {
   const cuerpo = await leerCuerpo(req);
   const id = `animefav/avatars/e2e-${subidas.length + 1}`;
@@ -47,7 +28,7 @@ async function cloudinary(req, res) {
   });
 }
 
-const SERVICIOS = { 'graphql.anilist.co': anilist, 'api.cloudinary.com': cloudinary };
+const SERVICIOS = { 'api.cloudinary.com': cloudinary };
 
 async function instalar() {
   const servidor = http.createServer((req, res) => {
