@@ -1,5 +1,6 @@
 const Perfil = require('../models/Perfil');
 const Seguidor = require('../models/Seguidor');
+const Favorito = require('../models/Favorito');
 
 const manejar = (mensaje, accion) => async (req, res) => {
   try {
@@ -33,6 +34,7 @@ const getPerfil = manejar('Error al obtener el perfil', async (req, res) => {
     avatar,
     es_mio: req.user?.id === id_usuario,
     siguiendo: req.user ? await Seguidor.loSigue(req.user.id, id_usuario) : false,
+    favoritos: await Favorito.get(id_usuario),
     listas: await Perfil.getListas(id_usuario),
   });
 });

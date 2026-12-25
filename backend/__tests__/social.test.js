@@ -54,7 +54,7 @@ describe('Perfil público', () => {
       const res = await perfil(ana, visitante);
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
-        username: ana.username, nombre: `Nombre ${ana.username}`, avatar: null, es_mio: false, siguiendo: false,
+        username: ana.username, nombre: `Nombre ${ana.username}`, avatar: null, es_mio: false, siguiendo: false, favoritos: { anime: null, personaje: null },
         listas: [{ id_lista: ana.publica, nombre: 'Abierta', tipo: 'personalizada', color: 'gray', total_animes: 1 }],
       });
       sinDatosPrivados(res);
