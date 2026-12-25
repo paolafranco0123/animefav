@@ -42,6 +42,12 @@ const responder = ({ query, variables = {} }) => {
     const Media = ANIMES.find(({ id }) => id === variables.id) ?? null;
     return Media ? { json: { data: { Media } } } : { status: 404, json: { errors: [{ message: 'Not Found.' }], data: { Media } } };
   }
+  if (query.includes('characters(search')) {
+    const characters = ANIMES
+      .map((a) => ({ ...a.characters.nodes[0], id: a.id, media: { nodes: [{ title: a.title }] } }))
+      .filter(({ name }) => name.full.toLowerCase().includes(variables.search.toLowerCase()));
+    return { json: { data: { Page: { characters } } } };
+  }
   if (query.includes('Page(')) {
     const texto = variables.search?.toLowerCase();
     const media = ANIMES.filter((a) =>
