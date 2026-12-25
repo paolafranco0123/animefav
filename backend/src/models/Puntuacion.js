@@ -70,7 +70,8 @@ class Puntuacion {
       ORDER BY p.fecha_creada DESC
       LIMIT ? OFFSET ?
     `;
-    const [rows] = await db.execute(query, [animeId, limit, offset]);
+    // query y no execute: TiDB no admite LIMIT en sentencias preparadas. mysql2 escapa los valores.
+    const [rows] = await db.query(query, [animeId, limit, offset]);
     return rows;
   }
 }
