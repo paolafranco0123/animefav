@@ -25,8 +25,26 @@ model Usuario {
   reseniaLikes      ReseniaLike[]
   siguiendo         Seguidor[]      @relation("seguidor")
   seguidores        Seguidor[]      @relation("seguido")
+  favoritos         Favorito[]
 
   @@map("Usuario")
+}
+
+enum TipoFavorito {
+  anime
+  personaje
+}
+
+model Favorito {
+  idUsuario Int          @map("id_usuario")
+  tipo      TipoFavorito
+  anilistId Int          @map("anilist_id")
+  nombre    String       @db.VarChar(255)
+  imagen    String?      @db.VarChar(500)
+  usuario   Usuario      @relation(fields: [idUsuario], references: [idUsuario], onDelete: Cascade, onUpdate: NoAction, map: "Favorito_ibfk_1")
+
+  @@id([idUsuario, tipo])
+  @@map("Favorito")
 }
 
 model Seguidor {
