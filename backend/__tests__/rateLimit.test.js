@@ -1,6 +1,7 @@
 // Límite de peticiones con contadores en Redis.
 const express = require('express');
 const request = require('supertest');
+const jwt = require('jsonwebtoken');
 const app = require('../src/app');
 const db = require('../src/config/database');
 const redis = require('../src/config/redis');
@@ -62,6 +63,14 @@ describe('Límite de peticiones', () => {
   it('aplica un límite propio a las rutas de AniList', async () => {
     const res = await request(app).get('/api/anilist/calendario');
     expect(res.headers['ratelimit-limit']).toBe('60');
+  });
+
+  it('limita cuántos animes se pueden guardar por minuto', async () => {
+    const token = jwt.sign({ id: 1, rol: 'user' }, process.env.JWT_SECRET);
+    const guardar = () => request(app).post('/api/animes/anilist').set('Authorization', `Bearer ${token}`).send({});
+
+    for (let i = 0; i < 30; i++) expect((await guardar()).status).toBe(400);
+    expect((await guardar()).status).toBe(429);
   });
 
   it('cuenta desde la primera petición aunque Redis aún esté conectando', async () => {

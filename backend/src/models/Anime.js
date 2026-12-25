@@ -58,6 +58,21 @@ static async getAll(limit = 50, offset = 0) {
     return rows[0];
   }
 
+  // Guarda lo mínimo de un anime de AniList. Si ya existe no lo cambia: los datos llegan
+  // del navegador y nadie debe poder alterar lo que ven los demás.
+  static async guardarDeAnilist({ anilistId, titulo, imagen }) {
+    const existente = await Anime.findByAnilistId(anilistId);
+    if (existente) return { id: existente.id_anime, nuevo: false };
+    try {
+      const [result] = await db.execute('INSERT INTO Anime (anilist_id, titulo, imagen_portada) VALUES (?, ?, ?)', [anilistId, titulo, imagen]);
+      return { id: result.insertId, nuevo: true };
+    } catch (error) {
+      if (error.code !== 'ER_DUP_ENTRY') throw error;
+      // Otra petición lo ha guardado un instante antes.
+      return { id: (await Anime.findByAnilistId(anilistId)).id_anime, nuevo: false };
+    }
+  }
+
   // Un anime guardado antes de usar AniList se reconoce por su ID de MyAnimeList.
   static async vincularPorMal(malId, anilistId) {
     if (!malId) return null;

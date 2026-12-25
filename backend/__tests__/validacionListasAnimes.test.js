@@ -74,6 +74,7 @@ describe('Validación de listas y animes', () => {
     ['con episodios negativos', { num_episodios: -1 }],
     ['con una fecha incorrecta', { fecha_estreno: 'ayer' }],
     ['con una portada que no es una URL web', { imagen_portada: 'javascript:alert(1)' }],
+    ['con una portada que no es de AniList', { imagen_portada: 'https://malo.test/a.jpg' }],
   ])('rechaza con 400 editar un anime %s', async (_caso, datos) => {
     expect((await editarAnime(datos)).status).toBe(400);
   });

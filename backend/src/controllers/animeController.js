@@ -121,7 +121,32 @@ const getAnimeByMalId = async (req, res) => {
     res.status(500).json({ error: 'Error al obtener anime' });
   }
 };
+
+// Guardar un anime que el navegador ha pedido a AniList
+const guardarDeAnilist = async (req, res) => {
+  try {
+    const { id, nuevo } = await Anime.guardarDeAnilist(req.body);
+    res.status(nuevo ? 201 : 200).json({ animeId: id });
+  } catch (error) {
+    console.error('Error en guardarDeAnilist:', error);
+    res.status(500).json({ error: 'Error al guardar el anime' });
+  }
+};
+
+// Saber si un anime de AniList ya está guardado
+const getGuardado = async (req, res) => {
+  try {
+    const anime = await Anime.findByAnilistId(req.params.anilistId);
+    res.json({ animeId: anime?.id_anime ?? null });
+  } catch (error) {
+    console.error('Error en getGuardado:', error);
+    res.status(500).json({ error: 'Error al obtener anime' });
+  }
+};
+
 module.exports = {
+  guardarDeAnilist,
+  getGuardado,
   getAllAnimes,
   getAnimeById,
   getAnimeByMalId,

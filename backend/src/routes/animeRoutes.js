@@ -4,19 +4,25 @@ const idValido = require('../middleware/idValido');
 
 router.param('id', idValido);
 router.param('malId', idValido);
+router.param('anilistId', idValido);
 const animeController = require('../controllers/animeController');
 const authMiddleware = require('../middleware/auth');
 const adminAuth = require('../middleware/adminAuth');
 const validar = require('../middleware/validar');
+const { guardarAnimeLimiter } = require('../middleware/rateLimit');
 const { paginacion, busqueda } = require('../validation/consultas');
-const { crearAnime, editarAnime } = require('../validation/animes');
+const { crearAnime, editarAnime, guardarAnime } = require('../validation/animes');
 
 // Rutas públicas
 router.get('/', validar({ query: paginacion(50) }), animeController.getAllAnimes);
 router.get('/search', validar({ query: busqueda }), animeController.searchAnime);
 router.get('/mal/:malId', animeController.getAnimeByMalId); 
+router.get('/anilist/:anilistId', animeController.getGuardado);
 router.get('/:id', animeController.getAnimeById);
 router.get('/:id/genres', animeController.getAnimeGenres);
+
+// Cualquier usuario con sesión, al puntuar, reseñar o añadir a una lista
+router.post('/anilist', authMiddleware, guardarAnimeLimiter, validar({ body: guardarAnime }), animeController.guardarDeAnilist);
 
 // Rutas protegidas (solo administradores)
 router.post('/', authMiddleware, adminAuth, validar({ body: crearAnime }), animeController.createAnime);
