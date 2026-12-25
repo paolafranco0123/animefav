@@ -17,6 +17,7 @@ export default function Providers({ children }) {
         {children}
         <Toaster
           position="top-right"
+          containerStyle={{ top: 72 }} // debajo del menú, para no tapar sus botones
           toastOptions={{
             style: {
               background: '#1f2937',

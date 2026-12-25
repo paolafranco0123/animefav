@@ -252,7 +252,7 @@ const [nuevoUsername, setNuevoUsername] = useState('');
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6">
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
             <div className="relative shrink-0">
               <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-rose-500/30">
                 {avatarUrl ? (
@@ -271,7 +271,7 @@ const [nuevoUsername, setNuevoUsername] = useState('');
                 <Pencil size={10} />
               </button>
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-[180px]">
              {editandoNombre ? (
   <form
     onSubmit={e => { e.preventDefault(); updateProfileMutation.mutate(); }}
@@ -331,7 +331,7 @@ const [nuevoUsername, setNuevoUsername] = useState('');
                 <p className="text-rose-400 text-sm">Elige un nombre de usuario para tener perfil público</p>
               )}
               <span className="flex items-center gap-1.5 text-gray-500 text-sm mt-1">
-                <Mail size={13} /> {user.email}
+                <Mail size={13} className="shrink-0" /> <span className="min-w-0 break-all">{user.email}</span>
               </span>
             </div>
             <button

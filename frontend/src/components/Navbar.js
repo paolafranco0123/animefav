@@ -39,7 +39,7 @@ export default function Navbar() {
 
           {/* Links desktop — iconos + texto */}
         
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden lg:flex items-center gap-1">
             {NAV_LINKS.map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}
@@ -57,7 +57,7 @@ export default function Navbar() {
           </div>
 
           {/* Derecha desktop */}
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden lg:flex items-center gap-1">
             {user ? (
               <>
                 {user.rol === 'admin' && (
@@ -104,7 +104,7 @@ export default function Navbar() {
           </div>
 
           {/* Botón menú móvil */}
-          <button onClick={() => setMenuOpen(!menuOpen)} className="md:hidden text-gray-400 hover:text-white p-2">
+          <button onClick={() => setMenuOpen(!menuOpen)} aria-label="Menú" aria-expanded={menuOpen} className="lg:hidden text-gray-400 hover:text-white p-2">
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
@@ -112,7 +112,7 @@ export default function Navbar() {
 
       {/* Menú móvil */}
       {menuOpen && (
-        <div className="md:hidden border-t border-gray-800 bg-gray-950 px-4 py-3 space-y-1">
+        <div className="lg:hidden border-t border-gray-800 bg-gray-950 px-4 py-3 space-y-1">
           {NAV_LINKS.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
@@ -131,6 +131,11 @@ export default function Navbar() {
           <div className="border-t border-gray-800 pt-2 mt-2">
             {user ? (
               <>
+              {user.rol === 'admin' && (
+                <Link href="/admin" onClick={() => setMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5">
+                  <Shield size={16} />Admin
+                </Link>
+              )}
               <Link href="/profile" onClick={() => setMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5">
   {user.avatar ? (
     <img src={user.avatar} alt="avatar" className="w-6 h-6 rounded-full object-cover" />

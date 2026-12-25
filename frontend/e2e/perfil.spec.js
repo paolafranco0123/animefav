@@ -1,6 +1,20 @@
 import { test, expect, usernameNuevo } from './apoyo';
 import { FARO } from './entorno';
 
+for (const ancho of [375, 768, 1024]) {
+  test(`el menú y el perfil caben en una pantalla de ${ancho} px`, async ({ entrarComo }) => {
+    // El caso más ancho: el menú de administración tiene un enlace más.
+    const { page, username } = await entrarComo('Administradora', 'admin');
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await page.goto('/profile');
+    await expect(page.getByText(`@${username}`)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(ancho);
+    if (ancho < 1024) await page.getByRole('button', { name: 'Menú' }).click();
+    await expect(page.getByRole('link', { name: 'Admin', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Usuarios' })).toBeVisible();
+  });
+}
+
 test('cambia su nombre de usuario', async ({ entrarComo }) => {
   const { page, username } = await entrarComo('Mudable');
   const nuevo = usernameNuevo();
