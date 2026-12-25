@@ -46,6 +46,7 @@ app.get('/', (req, res) => {
 });
 
 const userRoutes = require('./routes/userRoutes');
+const perfilRoutes = require('./routes/perfilRoutes');
 const animeRoutes = require('./routes/animeRoutes');
 const listaRoutes = require('./routes/listaRoutes');
 const puntuacionRoutes = require('./routes/puntuacionRoutes');
@@ -54,6 +55,7 @@ const statsRoutes = require('./routes/statsRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
 app.use('/api/users', userRoutes);
+app.use('/api/perfiles', perfilRoutes);
 app.use('/api/animes', animeRoutes);
 app.use('/api/listas', listaRoutes);
 app.use('/api/puntuaciones', puntuacionRoutes);

@@ -7,12 +7,11 @@ const nombre = z
   .max(50, 'El nombre no puede superar los 50 caracteres');
 
 // Va en la dirección del perfil (/u/<username>): se guarda siempre en minúsculas.
-const FORMATO_USERNAME = /^[a-z0-9_]{3,20}$/;
 const username = z
   .string({ error: 'El nombre de usuario es obligatorio' })
   .trim()
   .toLowerCase()
-  .regex(FORMATO_USERNAME, 'El nombre de usuario debe tener entre 3 y 20 caracteres: letras sin tilde, números o guiones bajos');
+  .regex(/^[a-z0-9_]{3,20}$/, 'El nombre de usuario debe tener entre 3 y 20 caracteres: letras sin tilde, números o guiones bajos');
 
 // bcrypt ignora todo lo que pase de 72 bytes.
 const passwordNueva = z
@@ -66,4 +65,13 @@ const avatar = z.object({
     .refine(esAvatarPermitido, 'La URL del avatar no está permitida'),
 });
 
-module.exports = { registro, login, perfil, avatar, FORMATO_USERNAME };
+const busquedaUsuarios = z.object({
+  query: z
+    .string({ error: 'Escribe el nombre de usuario que buscas' })
+    .trim()
+    .toLowerCase()
+    .min(2, 'Escribe al menos 2 caracteres')
+    .max(20, 'La búsqueda es demasiado larga'),
+});
+
+module.exports = { registro, login, perfil, avatar, busquedaUsuarios };

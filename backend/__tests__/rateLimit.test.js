@@ -68,6 +68,15 @@ describe('Límite de peticiones', () => {
     expect((await guardar()).status).toBe(429);
   });
 
+  it('limita la búsqueda de usuarios por cuenta, no por IP', async () => {
+    const buscar = (id) =>
+      request(app).get('/api/perfiles?query=a').set('Authorization', `Bearer ${jwt.sign({ id, rol: 'user' }, process.env.JWT_SECRET)}`);
+
+    for (let i = 0; i < 30; i++) expect((await buscar(1)).status).toBe(400);
+    expect((await buscar(1)).status).toBe(429);
+    expect((await buscar(2)).status).toBe(400);
+  });
+
   it('cuenta desde la primera petición aunque Redis aún esté conectando', async () => {
     const errores = jest.spyOn(console, 'error').mockImplementation(() => {});
     let limitador;

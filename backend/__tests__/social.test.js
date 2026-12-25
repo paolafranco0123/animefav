@@ -39,6 +39,106 @@ afterAll(async () => {
 
 const esPublica = async (id) => Boolean((await db.execute('SELECT publica FROM Lista WHERE id_lista = ?', [id]))[0][0].publica);
 
+// El email y la fecha de nacimiento no pueden salir en ninguna respuesta, ni con otro nombre.
+const sinDatosPrivados = (res) => {
+  for (const { email } of [ana, eva]) expect(res.text).not.toContain(email);
+  expect(res.text).not.toMatch(/email|password|token|nacimiento|"rol"|id_usuario|2000-01/i);
+};
+
+describe('Perfil público', () => {
+  const perfil = (quien, visitante) => api('get', `/perfiles/${quien.username}`, visitante);
+  const listaDe = (quien, id, visitante) => api('get', `/perfiles/${quien.username}/listas/${id}`, visitante);
+
+  it('muestra solo los datos y las listas públicos, con y sin sesión', async () => {
+    for (const visitante of [eva, undefined]) {
+      const res = await perfil(ana, visitante);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        username: ana.username, nombre: `Nombre ${ana.username}`, avatar: null, es_mio: false,
+        listas: [{ id_lista: ana.publica, nombre: 'Abierta', tipo: 'personalizada', color: 'gray', total_animes: 1 }],
+      });
+      sinDatosPrivados(res);
+    }
+  });
+
+  it('en la dirección no importan las mayúsculas', async () => {
+    expect((await api('get', `/perfiles/${ana.username.toUpperCase()}`)).body.username).toBe(ana.username);
+  });
+
+  it('cualquiera puede abrir una lista pública, sin ver el progreso del dueño', async () => {
+    for (const visitante of [eva, undefined]) {
+      const res = await listaDe(ana, ana.publica, visitante);
+      expect(res.body).toEqual({
+        id_lista: ana.publica, nombre: 'Abierta', tipo: 'personalizada', color: 'gray',
+        animes: [{ id_anime: animeId, anilist_id: null, titulo: marca, imagen_portada: null }],
+      });
+      sinDatosPrivados(res);
+    }
+  });
+
+  it('una lista privada no se puede abrir aunque se conozca su ID, y responde como si no existiera', async () => {
+    const inexistente = await listaDe(ana, 2147483647, eva);
+    expect(inexistente.status).toBe(404);
+    for (const visitante of [eva, undefined, ana]) {
+      const res = await listaDe(ana, ana.privada, visitante);
+      expect([res.status, res.body]).toEqual([404, inexistente.body]);
+    }
+  });
+
+  it('una lista solo se abre desde el perfil de su dueño', async () => {
+    expect((await listaDe(eva, ana.publica, eva)).status).toBe(404);
+    expect((await listaDe(eva, ana.privada, eva)).status).toBe(404);
+  });
+
+  it('al volver a ser privada deja de verse al momento', async () => {
+    const privacidad = (publica) => api('patch', `/listas/${ana.publica}/privacidad`, ana).send({ publica });
+    await privacidad(false);
+    expect((await perfil(ana, eva)).body.listas).toEqual([]);
+    expect((await listaDe(ana, ana.publica, eva)).status).toBe(404);
+    await privacidad(true);
+  });
+
+  it('una cuenta sin verificar no tiene perfil ni sale en la búsqueda', async () => {
+    const verificar = (valor) => db.execute('UPDATE Usuario SET email_verificado = ? WHERE id_usuario = ?', [valor, ana.id]);
+    await verificar(false);
+    expect((await perfil(ana, eva)).status).toBe(404);
+    expect((await listaDe(ana, ana.publica, eva)).status).toBe(404);
+    expect((await api('get', `/perfiles?query=${ana.username}`, eva)).body).toEqual([]);
+    await verificar(true);
+  });
+
+  it.each(['no_existe_nadie', 'a%25', '%27%20OR%201=1', 'x'.repeat(300)])('el perfil %s no existe', async (username) => {
+    expect((await api('get', `/perfiles/${username}`)).status).toBe(404);
+  });
+});
+
+describe('Buscar usuarios', () => {
+  const buscar = (query, quien = eva) => api('get', `/perfiles?query=${encodeURIComponent(query)}`, quien);
+
+  it('encuentra por una parte del nombre de usuario y solo devuelve datos públicos', async () => {
+    const res = await buscar(ana.username.slice(1).toUpperCase());
+    expect(res.body).toEqual([{ username: ana.username, nombre: `Nombre ${ana.username}`, avatar: null }]);
+    sinDatosPrivados(res);
+  });
+
+  it('no busca por email ni por nombre', async () => {
+    expect((await buscar('@animefav')).body).toEqual([]);
+    expect((await buscar('Nombre ')).body).toEqual([]);
+  });
+
+  it('los comodines de SQL se buscan como texto', async () => {
+    expect((await buscar('%%')).body).toEqual([]);
+    expect((await buscar(`ana%${marca}`)).body).toEqual([]);
+    expect((await buscar(`na_${marca}`)).body).toHaveLength(1);
+    expect((await buscar(`n__${marca.slice(1)}`)).body).toEqual([]);
+  });
+
+  it('exige sesión y un texto razonable', async () => {
+    expect((await api('get', '/perfiles?query=ana')).status).toBe(401);
+    for (const texto of ['', ' a ', 'x'.repeat(21)]) expect((await buscar(texto)).status).toBe(400);
+  });
+});
+
 describe('Privacidad de las listas', () => {
   it('una lista es privada mientras su dueño no diga lo contrario', async () => {
     const { listaId } = (await api('post', '/listas', eva).send({ nombre: 'Nueva', publica: true })).body;
