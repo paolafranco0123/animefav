@@ -55,5 +55,6 @@ const guardarAnimeLimiter = createLimiter({ name: 'guardar-anime', windowMs: MIN
 // Por usuario y no por IP: exigen sesión, así que van siempre detrás de authMiddleware.
 const porUsuario = { windowMs: MINUTO, limit: 30, keyGenerator: (req) => String(req.user.id) };
 const buscarUsuariosLimiter = createLimiter({ name: 'buscar-usuarios', ...porUsuario });
+const seguirLimiter = createLimiter({ name: 'seguir', ...porUsuario });
 
-module.exports = { createLimiter, apiLimiter, loginLimiter, registerLimiter, guardarAnimeLimiter, buscarUsuariosLimiter };
+module.exports = { createLimiter, apiLimiter, loginLimiter, registerLimiter, guardarAnimeLimiter, buscarUsuariosLimiter, seguirLimiter };

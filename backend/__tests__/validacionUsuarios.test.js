@@ -2,7 +2,7 @@
 jest.mock('../src/services/emailService', () => ({ sendVerificationEmail: jest.fn().mockResolvedValue() }));
 jest.mock('../src/middleware/rateLimit', () => {
   const pasar = (req, res, next) => next();
-  return { apiLimiter: pasar, loginLimiter: pasar, registerLimiter: pasar, guardarAnimeLimiter: pasar, buscarUsuariosLimiter: pasar };
+  return { apiLimiter: pasar, loginLimiter: pasar, registerLimiter: pasar, guardarAnimeLimiter: pasar, buscarUsuariosLimiter: pasar, seguirLimiter: pasar };
 });
 
 const request = require('supertest');

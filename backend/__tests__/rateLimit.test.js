@@ -77,6 +77,21 @@ describe('Límite de peticiones', () => {
     expect((await buscar(2)).status).toBe(400);
   });
 
+  it('limita cuántas veces se puede seguir y dejar de seguir, en un solo contador', async () => {
+    const username = `lim_${Date.now()}`;
+    const [{ insertId }] = await db.execute(
+      'INSERT INTO Usuario (nombre, username, email, password, email_verificado) VALUES (?, ?, ?, ?, 1)', ['Límite', username, `${username}@animefav.test`, 'x']);
+    const token = jwt.sign({ id: insertId, rol: 'user' }, process.env.JWT_SECRET);
+    const pedir = (metodo) => request(app)[metodo](`/api/perfiles/${username}/seguir`).set('Authorization', `Bearer ${token}`);
+
+    for (let i = 0; i < 15; i++) {
+      expect((await pedir('post')).status).toBe(400);
+      expect((await pedir('delete')).status).toBe(404);
+    }
+    expect([(await pedir('post')).status, (await pedir('delete')).status]).toEqual([429, 429]);
+    await db.execute('DELETE FROM Usuario WHERE id_usuario = ?', [insertId]);
+  });
+
   it('cuenta desde la primera petición aunque Redis aún esté conectando', async () => {
     const errores = jest.spyOn(console, 'error').mockImplementation(() => {});
     let limitador;

@@ -54,7 +54,7 @@ describe('Perfil público', () => {
       const res = await perfil(ana, visitante);
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
-        username: ana.username, nombre: `Nombre ${ana.username}`, avatar: null, es_mio: false,
+        username: ana.username, nombre: `Nombre ${ana.username}`, avatar: null, es_mio: false, siguiendo: false,
         listas: [{ id_lista: ana.publica, nombre: 'Abierta', tipo: 'personalizada', color: 'gray', total_animes: 1 }],
       });
       sinDatosPrivados(res);
@@ -136,6 +136,59 @@ describe('Buscar usuarios', () => {
   it('exige sesión y un texto razonable', async () => {
     expect((await api('get', '/perfiles?query=ana')).status).toBe(401);
     for (const texto of ['', ' a ', 'x'.repeat(21)]) expect((await buscar(texto)).status).toBe(400);
+  });
+});
+
+describe('Seguir usuarios', () => {
+  const seguir = (quien, aQuien) => api('post', `/perfiles/${aQuien.username}/seguir`, quien);
+  const dejar = (quien, aQuien) => api('delete', `/perfiles/${aQuien.username}/seguir`, quien);
+  const mios = async (cual, quien) => (await api('get', `/users/${cual}`, quien)).body.map((u) => u.username);
+  afterEach(() => db.execute('DELETE FROM Seguidor WHERE id_seguidor IN (?, ?)', [ana.id, eva.id]));
+
+  it('seguir y dejar de seguir se refleja en los dos usuarios', async () => {
+    expect((await seguir(eva, ana)).status).toBe(201);
+    expect((await api('get', `/perfiles/${ana.username}`, eva)).body.siguiendo).toBe(true);
+    expect((await api('get', `/perfiles/${eva.username}`, ana)).body.siguiendo).toBe(false);
+    expect([await mios('siguiendo', eva), await mios('seguidores', eva)]).toEqual([[ana.username], []]);
+    expect([await mios('siguiendo', ana), await mios('seguidores', ana)]).toEqual([[], [eva.username]]);
+
+    expect((await dejar(eva, ana)).status).toBe(200);
+    expect(await mios('seguidores', ana)).toEqual([]);
+    expect((await dejar(eva, ana)).status).toBe(404);
+  });
+
+  it('las listas de seguidores no revelan datos privados', async () => {
+    await seguir(eva, ana);
+    for (const res of [await api('get', '/users/siguiendo', eva), await api('get', '/users/seguidores', ana)]) {
+      expect(res.body).toHaveLength(1);
+      expect(Object.keys(res.body[0]).sort()).toEqual(['avatar', 'nombre', 'username']);
+      sinDatosPrivados(res);
+    }
+  });
+
+  it('seguir a alguien no da acceso a sus listas privadas', async () => {
+    await seguir(eva, ana);
+    expect((await api('get', `/perfiles/${ana.username}`, eva)).body.listas.map((l) => l.nombre)).toEqual(['Abierta']);
+    expect((await api('get', `/perfiles/${ana.username}/listas/${ana.privada}`, eva)).status).toBe(404);
+  });
+
+  it('no puede seguirse a sí mismo', async () => {
+    expect((await seguir(ana, ana)).status).toBe(400);
+    expect(await mios('siguiendo', ana)).toEqual([]);
+  });
+
+  it('no puede seguir dos veces a la misma persona, ni con dos peticiones a la vez', async () => {
+    const respuestas = await Promise.all([seguir(eva, ana), seguir(eva, ana)]);
+    expect(respuestas.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(await mios('siguiendo', eva)).toEqual([ana.username]);
+  });
+
+  it('exige sesión y que el usuario exista', async () => {
+    expect((await seguir(undefined, ana)).status).toBe(401);
+    expect((await dejar(undefined, ana)).status).toBe(401);
+    expect((await api('get', '/users/seguidores')).status).toBe(401);
+    expect((await api('get', '/users/siguiendo')).status).toBe(401);
+    expect((await seguir(eva, { username: 'no_existe_nadie' })).status).toBe(404);
   });
 });
 

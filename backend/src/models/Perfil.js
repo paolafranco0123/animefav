@@ -57,4 +57,4 @@ class Perfil {
   }
 }
 
-module.exports = Perfil;
+module.exports = Object.assign(Perfil, { CAMPOS_PUBLICOS, CON_PERFIL });
