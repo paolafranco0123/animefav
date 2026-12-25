@@ -92,6 +92,10 @@ npm run dev
 
 > **Nota:** La primera vez que arranca Docker crea automáticamente la base de datos con el schema de `database/schema.sql`.
 
+## 🌍 Despliegue
+
+La web va en Vercel, y el backend en Render con TiDB Cloud. Los pasos y las variables están en [DESPLIEGUE.md](DESPLIEGUE.md).
+
 ## 🧪 Tests
 
 ```bash
