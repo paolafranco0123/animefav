@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import { API, CLAVE, CONTROL } from './entorno';
+import { simularAnilist } from './anilist';
 
 export { expect };
 
@@ -9,13 +10,15 @@ export const emailNuevo = (prefijo) => `${prefijo}-${Date.now()}-${process.pid}-
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 export const IMAGEN_PNG = PIXEL;
 
-// El navegador solo habla con la web y el backend de los tests. Las imágenes externas se
-// sustituyen por un píxel y cualquier otra petición se corta.
-const aislar = (contexto) =>
-  contexto.route((url) => !['localhost:3100', 'localhost:3002'].includes(url.host), (ruta) =>
+// El navegador solo habla con la web, el backend de los tests y un AniList simulado. Las
+// imágenes externas se sustituyen por un píxel y cualquier otra petición se corta.
+const aislar = async (contexto) => {
+  await contexto.route((url) => !['localhost:3100', 'localhost:3002'].includes(url.host), (ruta) =>
     ruta.request().resourceType() === 'image'
       ? ruta.fulfill({ contentType: 'image/png', body: PIXEL })
       : ruta.abort());
+  await simularAnilist(contexto);
+};
 
 export const test = base.extend({
   context: async ({ context }, usar) => {

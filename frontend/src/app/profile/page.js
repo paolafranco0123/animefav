@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { statsAPI, puntuacionesAPI, authAPI, anilistAPI } from '@/lib/api';
+import { statsAPI, puntuacionesAPI, authAPI } from '@/lib/api';
+import { getPersonajes } from '@/lib/anilist';
+import AvisoAnilist from '@/components/AvisoAnilist';
 import { useRouter } from 'next/navigation';
 import { Clock, Tv, Star, TrendingUp, Loader2, User, Mail, Pencil, X } from 'lucide-react';
 import Link from 'next/link';
@@ -34,13 +36,10 @@ function AvatarModal({ onClose, onSelect }) {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Los personajes se piden a nuestro backend, que los cachea en Redis
-  // y sigue respondiendo con datos guardados si AniList está caído.
-  const { data: personajes, isLoading, isError, refetch } = useQuery({
+  const { data: personajes, isLoading, error, refetch } = useQuery({
     queryKey: ['avatar-personajes', animeActivo.anilist_id],
-    queryFn: () => anilistAPI.getCharacters(animeActivo.anilist_id).then(r => r.data.data),
+    queryFn: () => getPersonajes(animeActivo.anilist_id),
     staleTime: Infinity,
-    retry: 1,
   });
 
 
@@ -137,15 +136,9 @@ function AvatarModal({ onClose, onSelect }) {
             <div className="flex justify-center py-12">
               <Loader2 size={28} className="text-rose-500 animate-spin" />
             </div>
-          ) : isError ? (
-            <div className="text-center py-10">
-              <p className="text-gray-300 text-sm">No se pudieron cargar los personajes ahora mismo.</p>
-              <button
-                onClick={() => refetch()}
-                className="mt-3 text-sm text-rose-400 hover:text-rose-300 hover:underline"
-              >
-                Reintentar
-              </button>
+          ) : error ? (
+            <div className="text-center">
+              <AvisoAnilist error={error} onReintentar={refetch} />
               <p className="text-gray-500 text-xs mt-3">
                 Mientras tanto, puedes usar la pestaña «Subir foto».
               </p>

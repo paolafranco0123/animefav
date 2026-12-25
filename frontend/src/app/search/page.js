@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { anilistAPI, listasAPI } from '@/lib/api';
+import { listasAPI } from '@/lib/api';
+import { buscar } from '@/lib/anilist';
+import AvisoAnilist from '@/components/AvisoAnilist';
 import { useRouter } from 'next/navigation';
 import { Search, Star, Plus, Loader2, SlidersHorizontal, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -42,19 +44,10 @@ export default function SearchPage() {
   }, [user, loading, router]);
 
   const hasFilters = Object.values(filters).some(v => v !== '');
-  // axios no envía los parámetros undefined.
-  const parametros = {
-    tipo: filters.tipo || undefined,
-    estado: filters.estado || undefined,
-    anio: filters.año || undefined,
-    puntuacion_min: filters.puntuacionMin || undefined,
-    genero: filters.genero || undefined,
-  };
 
-
-  const { data: results, isLoading: searching } = useQuery({
+  const { data: results, isLoading: searching, error, refetch } = useQuery({
   queryKey: ['search', search, filters],
-  queryFn: () => anilistAPI.search(search, 1, parametros).then(r => r.data),
+  queryFn: () => buscar(search, { ...filters, anio: filters.año }),
   enabled: search.length > 2 || hasFilters
 });
 
@@ -86,7 +79,7 @@ export default function SearchPage() {
   };
 
   if (loading || !user) return null;
-const animes = results?.data || [];
+const animes = results || [];
 
   return (
     <main className="min-h-screen bg-gray-950">
@@ -244,7 +237,9 @@ const animes = results?.data || [];
           </>
         )}
 
-        {!searching && (search || hasFilters) && animes.length === 0 && (
+        {error && <AvisoAnilist error={error} onReintentar={refetch} />}
+
+        {!searching && !error && (search || hasFilters) && animes.length === 0 && (
           <div className="text-center py-20 text-gray-600">No se encontraron resultados</div>
         )}
 

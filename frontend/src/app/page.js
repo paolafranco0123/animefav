@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { anilistAPI, listasAPI } from '@/lib/api';
+import { listasAPI } from '@/lib/api';
+import { buscar, getTemporada, getTop } from '@/lib/anilist';
+import AvisoAnilist from '@/components/AvisoAnilist';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
@@ -66,21 +68,21 @@ export default function HomePage() {
     if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
 
-  const { data: topData, isLoading: loadingTop } = useQuery({
+  const { data: topData, isLoading: loadingTop, error: errorTop, refetch: repetirTop } = useQuery({
     queryKey: ['top-anime'],
-    queryFn: () => anilistAPI.getTop(1).then(r => r.data),
+    queryFn: () => getTop(),
     enabled: !!user
   });
 
-  const { data: seasonData, isLoading: loadingSeason } = useQuery({
+  const { data: seasonData, isLoading: loadingSeason, error: errorSeason, refetch: repetirSeason } = useQuery({
     queryKey: ['current-season'],
-    queryFn: () => anilistAPI.getCurrentSeason().then(r => r.data),
+    queryFn: () => getTemporada(),
     enabled: !!user
   });
 
-  const { data: searchData, isLoading: loadingSearch } = useQuery({
+  const { data: searchData, isLoading: loadingSearch, error: errorSearch, refetch: repetirSearch } = useQuery({
     queryKey: ['search-home', search],
-    queryFn: () => anilistAPI.search(search).then(r => r.data),
+    queryFn: () => buscar(search),
     enabled: search.length > 2
   });
 
@@ -112,9 +114,9 @@ if (loading || !user) return null;
 
 
 
-  const topAnimes = topData?.data?.slice(0, 12) || [];
-  const seasonAnimes = seasonData?.data?.slice(0, 12) || [];
-  const searchResults = searchData?.data?.slice(0, 12) || [];
+  const topAnimes = topData?.slice(0, 12) || [];
+  const seasonAnimes = seasonData?.slice(0, 12) || [];
+  const searchResults = searchData?.slice(0, 12) || [];
   const predeterminadas = listasData?.filter(l => l.tipo === 'predeterminada') || [];
 
   return (
@@ -150,6 +152,9 @@ if (loading || !user) return null;
             <div className="flex items-center gap-2 mt-4 text-gray-500 text-sm">
               <Loader2 size={16} className="animate-spin" /> Buscando...
             </div>
+          )}
+          {errorSearch && (
+            <div className="mt-5 max-w-2xl"><AvisoAnilist error={errorSearch} onReintentar={repetirSearch} /></div>
           )}
           {!loadingSearch && searchResults.length > 0 && (
             <div className="mt-5">
@@ -202,6 +207,8 @@ if (loading || !user) return null;
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
               {[...Array(12)].map((_, i) => <div key={i} className="aspect-[2/3] bg-gray-900 rounded-xl animate-pulse" />)}
             </div>
+          ) : errorTop ? (
+            <AvisoAnilist error={errorTop} onReintentar={repetirTop} />
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
               {topAnimes.map(anime => <AnimeCard key={anime.anilist_id} anime={anime} onAdd={(anilistId, titulo) => setAddingTo({ anilistId, titulo })} />)}
@@ -222,6 +229,8 @@ if (loading || !user) return null;
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
               {[...Array(12)].map((_, i) => <div key={i} className="aspect-[2/3] bg-gray-900 rounded-xl animate-pulse" />)}
             </div>
+          ) : errorSeason ? (
+            <AvisoAnilist error={errorSeason} onReintentar={repetirSeason} />
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
               {seasonAnimes.map(anime => <AnimeCard key={anime.anilist_id} anime={anime} onAdd={(anilistId, titulo) => setAddingTo({ anilistId, titulo })} />)}
