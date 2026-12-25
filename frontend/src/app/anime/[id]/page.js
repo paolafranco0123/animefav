@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { animesAPI, listasAPI, puntuacionesAPI, reseniasAPI } from '@/lib/api';
 import { getAnime } from '@/lib/anilist';
 import AvisoAnilist from '@/components/AvisoAnilist';
+import { SeccionForo } from '@/components/Foro';
 import { useRouter, useParams } from 'next/navigation';
 import { Star, Plus, Loader2, ChevronLeft, ExternalLink, Tv, Calendar, Users, Heart } from 'lucide-react';
 import Link from 'next/link';
@@ -68,13 +69,13 @@ const { data: anime, isLoading, error, refetch } = useQuery({
   });
 
   // Id del anime en nuestra base de datos, o null si nadie lo ha usado todavía
-  const { data: localAnimeId } = useQuery({
+  const { data: localAnimeId, error: errorId, refetch: refetchId } = useQuery({
     queryKey: ['local-anime-id', anilistId],
     queryFn: () => animesAPI.getGuardado(anilistId).then(r => r.data.animeId),
     enabled: !!anime
   });
 
-  // Se guarda al puntuarlo, reseñarlo o añadirlo a una lista, no por visitar su ficha
+  // Se guarda al puntuarlo, reseñarlo, añadirlo a una lista o abrir un hilo, no por visitar su ficha
   const asegurarGuardado = async () => {
     if (localAnimeId) return localAnimeId;
     const { data } = await animesAPI.guardar(anime);
@@ -470,6 +471,8 @@ if (miResenia?.id_resenia) {
     </div>
   </div>
 )}
+
+        <SeccionForo key={anilistId} anilistId={anilistId} animeId={localAnimeId} errorId={errorId} onReintentarId={refetchId} asegurarGuardado={asegurarGuardado} />
 
         {/* Animes relacionados */}
         {related.length > 0 && (

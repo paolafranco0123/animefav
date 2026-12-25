@@ -35,10 +35,13 @@ async function main() {
   control.get('/correos', (req, res) => res.json(correos.filter((correo) => correo.to === req.query.para)));
   control.get('/subidas', (req, res) => res.json(subidas));
   control.post('/usuarios', async (req, res) => {
-    const { nombre, username, email, password, rol = 'user' } = req.body;
+    const { nombre, username, email, password, rol = 'user', minutosDesdeRegistro = 60 } = req.body;
     if (!email.endsWith(DOMINIO)) return res.status(400).json({ error: `El email debe terminar en ${DOMINIO}` });
     const { userId } = await User.create({ nombre, username, email, password });
-    await db.execute('UPDATE Usuario SET email_verificado = 1, token_verificacion = NULL, rol = ? WHERE id_usuario = ?', [rol, userId]);
+    await db.execute(
+      'UPDATE Usuario SET email_verificado = 1, token_verificacion = NULL, rol = ?, fecha_registro = NOW() - INTERVAL ? MINUTE WHERE id_usuario = ?',
+      [rol, minutosDesdeRegistro, userId]
+    );
     res.status(201).json({ id: userId });
   });
   control.delete('/datos', async (req, res) => {

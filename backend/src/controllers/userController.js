@@ -76,7 +76,8 @@ const login = async (req, res) => {
         username: user.username,
         email: user.email,
         avatar: user.avatar || null,
-        rol: user.rol
+        rol: user.rol,
+        bloqueado_foro: user.bloqueado_foro
       }
     });
   } catch (error) {

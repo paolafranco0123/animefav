@@ -54,7 +54,7 @@ static async existeUsername(username) {
 
 static async findById(id) {
   const query = `
-    SELECT id_usuario, nombre, username, email, fecha_registro, fecha_nacimiento, avatar, rol
+    SELECT id_usuario, nombre, username, email, fecha_registro, fecha_nacimiento, avatar, rol, bloqueado_foro
     FROM Usuario WHERE id_usuario = ?
   `;
   const [rows] = await db.execute(query, [id]);

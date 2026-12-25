@@ -79,6 +79,15 @@ export const listasAPI = {
 };
 
 
+export const foroAPI = {
+  getHilos: (animeId, pagina) => api.get(`/foro/animes/${animeId}/hilos`, { params: { pagina } }),
+  getHilo: (id, pagina) => api.get(`/foro/hilos/${encodeURIComponent(id)}`, { params: { pagina } }),
+  crearHilo: (animeId, { titulo, texto }) => api.post(`/foro/animes/${animeId}/hilos`, { titulo, texto }),
+  responder: (id, texto) => api.post(`/foro/hilos/${encodeURIComponent(id)}/mensajes`, { texto }),
+  editar: (id, datos) => api.put(`/foro/mensajes/${id}`, datos),
+  eliminar: (id) => api.delete(`/foro/mensajes/${id}`)
+};
+
 export const adminAPI = {
   getDashboard: () => api.get('/admin/dashboard'),
   getUsuarios: () => api.get('/admin/usuarios'),
