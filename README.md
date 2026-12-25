@@ -38,6 +38,7 @@ Soy aficionada al anime y siempre he usado MyAnimeList para llevar el seguimient
 - Avatar personalizable: elegir personaje de anime de una galería o subir foto propia (Cloudinary)
 - Editar el nombre y el nombre de usuario
 - Perfil público en `/u/<nombre de usuario>`, con las listas que cada uno decide hacer públicas (por defecto, todas son privadas)
+- Elegir un anime y un personaje favoritos, que se muestran en el perfil público
 - Buscar a otros usuarios, seguirlos y ver a quién sigues y quién te sigue
 
 **Administrador:**
@@ -157,6 +158,7 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 | Tabla | Descripción |
 |---|---|
 | Usuario | Datos de usuario con nombre de usuario único, roles (user/admin), avatar y verificación de email |
+| Favorito | Anime y personaje favoritos de cada usuario: ID de AniList, nombre e imagen (clave compuesta id_usuario + tipo) |
 | Seguidor | Quién sigue a quién (clave compuesta id_seguidor + id_seguido) |
 | Anime | Lo mínimo de cada anime usado en la web: ID de AniList, título y portada |
 | Lista | Listas de cada usuario (predeterminadas y personalizadas con color), privadas o públicas |

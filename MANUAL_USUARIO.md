@@ -83,6 +83,9 @@ En tu perfil puedes ver:
 ### Cambiar el nombre o el nombre de usuario
 Haz clic en el lápiz que hay junto a tu nombre. Si tu cuenta es anterior a los perfiles públicos, tendrás uno provisional, como `usuario12`. Al cambiarlo, los enlaces a tu perfil anterior dejan de funcionar.
 
+### Elegir tus favoritos
+En **Mis favoritos** puedes elegir un anime y un personaje: pulsa **Elegir**, busca por nombre y haz clic en el resultado. Se muestran en tu perfil público. Con **Cambiar** eliges otro y con **Quitar** lo dejas vacío.
+
 ### Seguir a otras personas
 1. Haz clic en **Usuarios** en el menú y busca por nombre de usuario
 2. Abre su perfil para ver sus listas públicas
