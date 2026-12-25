@@ -1,0 +1,66 @@
+# Configuración de Render (Blueprint): backend y Redis, los dos en el plan gratuito.
+# Los valores con "sync: false" se piden en la web de Render al crearlo; aquí no va ningún secreto.
+services:
+  - type: keyvalue
+    name: animefav-redis
+    plan: free
+    region: frankfurt
+    ipAllowList: [] # sin acceso desde internet: solo lo usa el backend
+    maxmemoryPolicy: allkeys-lru
+
+  - type: web
+    name: animefav-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile.produccion
+    dockerContext: ./backend
+    healthCheckPath: /
+    autoDeployTrigger: checksPass # solo despliega si pasan los tests de GitHub Actions
+    buildFilter:
+      paths:
+        - backend/**
+        - render.yaml
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: TRUST_PROXY
+        value: 3
+      - key: JWT_SECRET
+        generateValue: true
+      - key: REDIS_HOST
+        fromService:
+          type: keyvalue
+          name: animefav-redis
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          type: keyvalue
+          name: animefav-redis
+          property: port
+      - key: DB_PORT
+        value: 4000
+      - key: DB_SSL
+        value: "true"
+      - key: DB_NAME
+        value: animefav
+      - key: DB_HOST
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

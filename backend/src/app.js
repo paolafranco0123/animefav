@@ -18,6 +18,22 @@ const app = express();
 // límite de peticiones use la IP real del cliente y no la del proxy.
 if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
 
+// En una visita normal, X-Forwarded-For trae una dirección por proxy. Si no coincide con
+// TRUST_PROXY, los límites por IP fallan: se avisa una vez en el registro, sin mostrar las IP.
+if (process.env.NODE_ENV === 'production') {
+  let comprobado = false;
+  app.use((req, res, next) => {
+    const cabecera = req.headers['x-forwarded-for'];
+    if (cabecera && !comprobado) {
+      comprobado = true;
+      const proxies = cabecera.split(',').length;
+      const correcto = proxies === Number(process.env.TRUST_PROXY || 0);
+      console.log(`${correcto ? '✅' : '⚠️'} Proxies detectados: ${proxies} (TRUST_PROXY=${process.env.TRUST_PROXY || 0})`);
+    }
+    next();
+  });
+}
+
 app.use(helmet());
 // Solo nuestra web. Sin FRONTEND_URL no se permite ningún origen.
 app.use(cors({ origin: [process.env.FRONTEND_URL].filter(Boolean) }));

@@ -15,8 +15,25 @@ const devTransporter = !isProduction
     })
   : null;
 
-// Producción: Resend (emails reales)
-const resend = isProduction ? new Resend(process.env.RESEND_API_KEY) : null;
+// Producción: Brevo (permite enviar sin tener un dominio propio) o Resend
+const usaBrevo = isProduction && Boolean(process.env.BREVO_API_KEY);
+const resend = isProduction && !usaBrevo ? new Resend(process.env.RESEND_API_KEY) : null;
+
+// Por HTTPS y no por SMTP: los planes gratuitos de alojamiento suelen bloquear los puertos de correo.
+const enviarConBrevo = async ({ to, subject, html }) => {
+  const respuesta = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      sender: { name: 'AnimeFav', email: process.env.EMAIL_FROM },
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!respuesta.ok) throw new Error(`Brevo: ${respuesta.status} ${await respuesta.text()}`);
+};
 
 // El nombre lo escribe el usuario: sin escapar, permitiría meter enlaces falsos en el correo.
 const escapeHtml = (texto) =>
@@ -47,7 +64,9 @@ const sendVerificationEmail = async (email, nombre, token) => {
   const verificationUrl = `${process.env.FRONTEND_URL}/verify?token=${token}`;
   const html = buildVerificationHtml(nombre, verificationUrl);
 
-  if (isProduction) {
+  if (usaBrevo) {
+    await enviarConBrevo({ to: email, subject: 'Verifica tu cuenta en AnimeFav', html });
+  } else if (isProduction) {
     // Resend no lanza excepciones: devuelve el fallo en "error".
     const { error } = await resend.emails.send({
       from: 'AnimeFav <noreply@animefav.com>',
