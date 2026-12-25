@@ -4,10 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { foroAPI } from '@/lib/api';
+import { adminAPI, foroAPI } from '@/lib/api';
 import { Avatar } from '@/components/Usuario';
 import TextoPlano from '@/components/TextoPlano';
-import { FormularioForo, fechaHora, mensajeDeError, puedeEscribir } from '@/components/Foro';
+import { FormularioForo, LIMITES, fechaHora, mensajeDeError, puedeEscribir } from '@/components/Foro';
 
 function Autor({ autor }) {
   const contenido = (
@@ -23,9 +23,39 @@ function Autor({ autor }) {
   return autor.username ? <Link href={`/u/${autor.username}`} className={`${clase} hover:opacity-80`}>{contenido}</Link> : <div className={clase}>{contenido}</div>;
 }
 
+function FormularioReporte({ mensajeId, onHecho, onCancelar }) {
+  const [motivo, setMotivo] = useState('');
+  const reportar = useMutation({
+    mutationFn: () => foroAPI.reportar(mensajeId, motivo),
+    onSuccess: ({ data }) => {
+      toast.success(data.message);
+      onHecho();
+    },
+  });
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); reportar.mutate(); }} className="mt-4 space-y-2">
+      <input
+        autoFocus
+        aria-label="Motivo del reporte"
+        placeholder="¿Qué problema tiene este mensaje?"
+        value={motivo}
+        onChange={(e) => setMotivo(e.target.value)}
+        maxLength={LIMITES.motivo.max}
+        className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white placeholder-gray-600 text-sm focus:outline-none focus:border-rose-500/50"
+      />
+      {reportar.error && <p role="alert" className="text-rose-400 text-sm">{mensajeDeError(reportar.error, 'No se ha podido enviar el reporte')}</p>}
+      <div className="flex gap-4">
+        <button type="submit" disabled={motivo.trim().length < LIMITES.motivo.min || reportar.isPending} className="text-xs text-rose-400 hover:text-rose-300 disabled:opacity-40">Enviar reporte</button>
+        <button type="button" onClick={onCancelar} className="text-xs text-gray-500 hover:text-white">Cancelar</button>
+      </div>
+    </form>
+  );
+}
+
 export default function MensajeForo({ mensaje, hilo, user, onCambio }) {
   const [editando, setEditando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
+  const [reporte, setReporte] = useState(null); // null, 'escribiendo' o 'enviado'
 
   const editar = useMutation({
     mutationFn: (datos) => foroAPI.editar(mensaje.id_mensaje, datos),
@@ -44,6 +74,16 @@ export default function MensajeForo({ mensaje, hilo, user, onCambio }) {
     onError: (error) => toast.error(mensajeDeError(error, 'No se ha podido eliminar')),
   });
 
+  const ocultar = useMutation({
+    mutationFn: (oculto) => adminAPI.ocultarMensaje(mensaje.id_mensaje, oculto),
+    onSuccess: (_, oculto) => {
+      toast.success(oculto ? 'Mensaje oculto' : 'El mensaje vuelve a verse');
+      onCambio();
+    },
+    onError: (error) => toast.error(mensajeDeError(error, 'No se ha podido cambiar el mensaje')),
+  });
+  const esAdmin = user?.rol === 'admin';
+
   const accion = 'text-xs text-gray-500 hover:text-white transition-colors disabled:opacity-50';
 
   if (mensaje.estado !== 'visible') {
@@ -51,6 +91,9 @@ export default function MensajeForo({ mensaje, hilo, user, onCambio }) {
       <article className="bg-gray-900/50 border border-gray-800 rounded-2xl p-5 flex flex-wrap justify-between gap-3">
         <p className="text-gray-500 text-sm italic">{mensaje.estado === 'oculto' ? 'Mensaje ocultado por la moderación' : 'Mensaje eliminado'}</p>
         <time dateTime={mensaje.fecha} className="text-gray-600 text-xs">{fechaHora(mensaje.fecha)}</time>
+        {esAdmin && mensaje.estado === 'oculto' && (
+          <button type="button" disabled={ocultar.isPending} onClick={() => ocultar.mutate(false)} className={`${accion} w-full text-left`}>Volver a mostrar</button>
+        )}
       </article>
     );
   }
@@ -93,6 +136,15 @@ export default function MensajeForo({ mensaje, hilo, user, onCambio }) {
           )}
         </div>
       )}
+
+      {!mensaje.es_mio && (
+        <div className="flex items-center gap-4 mt-4">
+          {puedeEscribir(user) && reporte === null && <button type="button" onClick={() => setReporte('escribiendo')} className={accion}>Reportar</button>}
+          {reporte === 'enviado' && <span className="text-xs text-gray-600">Reportado</span>}
+          {esAdmin && <button type="button" disabled={ocultar.isPending} onClick={() => ocultar.mutate(true)} className={accion}>Ocultar</button>}
+        </div>
+      )}
+      {reporte === 'escribiendo' && <FormularioReporte mensajeId={mensaje.id_mensaje} onHecho={() => setReporte('enviado')} onCancelar={() => setReporte(null)} />}
     </article>
   );
 }

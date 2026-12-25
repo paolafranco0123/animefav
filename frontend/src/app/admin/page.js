@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { adminAPI } from '@/lib/api';
+import ReportesForo from '@/components/ReportesForo';
 import { useRouter } from 'next/navigation';
-import { Users, Star, MessageSquare, Trash2, Shield, ShieldOff, Loader2, BarChart2 } from 'lucide-react';
+import { Users, Star, MessageSquare, Trash2, Shield, Loader2, BarChart2, Flag, MessageCircle, MessageCircleOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
@@ -88,6 +89,15 @@ export default function AdminPage() {
     onError: () => toast.error('Error al actualizar rol')
   });
 
+  const bloquearMutation = useMutation({
+    mutationFn: ({ id, bloqueado }) => adminAPI.bloquearEnForo(id, bloqueado),
+    onSuccess: (_, { bloqueado }) => {
+      toast.success(bloqueado ? 'Usuario bloqueado del foro' : 'Usuario desbloqueado');
+      queryClient.invalidateQueries({ queryKey: ['admin-usuarios'] });
+    },
+    onError: (e) => toast.error(e?.response?.data?.error || 'Error al cambiar el bloqueo')
+  });
+
   const deleteReseniaMutation = useMutation({
     mutationFn: (id) => adminAPI.deleteResenia(id),
     onSuccess: () => {
@@ -104,6 +114,7 @@ export default function AdminPage() {
     { id: 'dashboard', label: 'Dashboard', icon: BarChart2 },
     { id: 'usuarios', label: 'Usuarios', icon: Users },
     { id: 'resenias', label: 'Reseñas', icon: MessageSquare },
+    { id: 'reportes', label: 'Reportes', icon: Flag },
     { id: 'estadisticas', label: 'Estadísticas', icon: BarChart2 },
   ];
 
@@ -210,28 +221,36 @@ export default function AdminPage() {
                 </td>
                 <td className="px-5 py-3 text-gray-400 text-sm">{u.email}</td>
                 <td className="px-5 py-3">
-                  <span className={`text-xs px-2 py-1 rounded-lg border ${
+                  <select
+                    value={u.rol}
+                    disabled={updateRolMutation.isPending}
+                    onChange={e => updateRolMutation.mutate({ id: u.id_usuario, rol: e.target.value })}
+                    aria-label={`Rol de ${u.nombre}`}
+                    className={`text-xs px-2 py-1 rounded-lg border ${
                     u.rol === 'admin'
                       ? 'text-rose-400 border-rose-500/30 bg-rose-500/10'
                       : 'text-gray-400 border-gray-700 bg-gray-800'
                   }`}>
-                    {u.rol}
-                  </span>
+                    <option value="user">user</option>
+                    <option value="admin">admin</option>
+                    <option value="demo">demo</option>
+                  </select>
                 </td>
                 <td className="px-5 py-3 text-gray-400 text-sm">{u.total_listas}</td>
                 <td className="px-5 py-3 text-gray-400 text-sm">{u.total_puntuaciones}</td>
                 <td className="px-5 py-3">
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => updateRolMutation.mutate({
-                        id: u.id_usuario,
-                        rol: u.rol === 'admin' ? 'user' : 'admin'
-                      })}
-                      className="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-rose-900/10 transition-colors"
-                      title={u.rol === 'admin' ? 'Quitar admin' : 'Hacer admin'}
-                    >
-                      {u.rol === 'admin' ? <ShieldOff size={14} /> : <Shield size={14} />}
-                    </button>
+                    {(u.rol !== 'admin' || Boolean(u.bloqueado_foro)) && (
+                      <button
+                        onClick={() => bloquearMutation.mutate({ id: u.id_usuario, bloqueado: !u.bloqueado_foro })}
+                        disabled={bloquearMutation.isPending}
+                        className={`p-1.5 rounded-lg hover:text-rose-400 hover:bg-rose-900/10 transition-colors ${u.bloqueado_foro ? 'text-rose-400' : 'text-gray-500'}`}
+                        aria-label={`${u.bloqueado_foro ? 'Desbloquear' : 'Bloquear'} a ${u.nombre} en el foro`}
+                        title={u.bloqueado_foro ? 'Desbloquear en el foro' : 'Bloquear en el foro'}
+                      >
+                        {u.bloqueado_foro ? <MessageCircleOff size={14} /> : <MessageCircle size={14} />}
+                      </button>
+                    )}
                     <button
                       onClick={() => setConfirmModal({
                         mensaje: `Se eliminará al usuario "${u.nombre}" permanentemente.`,
@@ -293,6 +312,9 @@ export default function AdminPage() {
             )}
           </div>
         )}
+
+        {/* Reportes del foro */}
+        {tab === 'reportes' && <ReportesForo />}
 
         {/* Estadísticas */}
         {tab === 'estadisticas' && (

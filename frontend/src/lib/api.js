@@ -85,7 +85,8 @@ export const foroAPI = {
   crearHilo: (animeId, { titulo, texto }) => api.post(`/foro/animes/${animeId}/hilos`, { titulo, texto }),
   responder: (id, texto) => api.post(`/foro/hilos/${encodeURIComponent(id)}/mensajes`, { texto }),
   editar: (id, datos) => api.put(`/foro/mensajes/${id}`, datos),
-  eliminar: (id) => api.delete(`/foro/mensajes/${id}`)
+  eliminar: (id) => api.delete(`/foro/mensajes/${id}`),
+  reportar: (id, motivo) => api.post(`/foro/mensajes/${id}/reportes`, { motivo })
 };
 
 export const adminAPI = {
@@ -96,6 +97,11 @@ export const adminAPI = {
   getResenias: () => api.get('/admin/resenias'),
   deleteResenia: (id) => api.delete(`/admin/resenias/${id}`),
    getEstadisticas: () => api.get('/admin/estadisticas'),
+  getReportes: (pagina) => api.get('/admin/foro/reportes', { params: { pagina } }),
+  ocultarMensaje: (id, oculto) => api.patch(`/admin/foro/mensajes/${id}`, { oculto }),
+  descartarReportes: (id) => api.post(`/admin/foro/mensajes/${id}/descartar`),
+  cerrarHilo: (id, cerrado) => api.patch(`/admin/foro/hilos/${id}`, { cerrado }),
+  bloquearEnForo: (id, bloqueado) => api.patch(`/admin/usuarios/${id}/foro`, { bloqueado }),
 };
 
 export const puntuacionesAPI = {

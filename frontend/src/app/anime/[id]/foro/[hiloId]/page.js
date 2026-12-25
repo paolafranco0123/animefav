@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, Loader2, Lock } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
-import { foroAPI } from '@/lib/api';
-import { ErrorForo, FormularioForo, Paginacion, SinPermiso, puedeEscribir, tituloVisible } from '@/components/Foro';
+import { adminAPI, foroAPI } from '@/lib/api';
+import { ErrorForo, FormularioForo, Paginacion, SinPermiso, mensajeDeError, puedeEscribir, tituloVisible } from '@/components/Foro';
 import MensajeForo from '@/components/MensajeForo';
 
 function Hilo() {
@@ -34,6 +35,15 @@ function Hilo() {
     },
   });
 
+  const cerrar = useMutation({
+    mutationFn: (cerrado) => adminAPI.cerrarHilo(hiloId, cerrado),
+    onSuccess: (_, cerrado) => {
+      toast.success(cerrado ? 'Hilo cerrado' : 'Hilo reabierto');
+      actualizar();
+    },
+    onError: (e) => toast.error(mensajeDeError(e, 'No se ha podido cambiar el hilo')),
+  });
+
   if (loading || isLoading) return <div className="flex justify-center py-24"><Loader2 size={32} className="text-rose-500 animate-spin" /></div>;
   // Si falla al refrescar, se sigue viendo lo que ya estaba cargado.
   if (!hilo) {
@@ -53,6 +63,11 @@ function Hilo() {
         <ChevronLeft size={16} className="shrink-0" /> {hilo.anime.titulo}
       </Link>
       <h1 className={`text-2xl font-black mb-6 [overflow-wrap:anywhere] ${hilo.titulo ? 'text-white' : 'text-gray-500 italic'}`}>{tituloVisible(hilo)}</h1>
+      {user?.rol === 'admin' && (
+        <button type="button" disabled={cerrar.isPending} onClick={() => cerrar.mutate(!hilo.cerrado)} className="-mt-3 mb-6 block text-xs text-gray-500 hover:text-white transition-colors disabled:opacity-50">
+          {hilo.cerrado ? 'Reabrir hilo' : 'Cerrar hilo'}
+        </button>
+      )}
 
       <div className="space-y-4">
         {hilo.mensajes.map((mensaje) => <MensajeForo key={mensaje.id_mensaje} mensaje={mensaje} hilo={hilo} user={user} onCambio={actualizar} />)}
