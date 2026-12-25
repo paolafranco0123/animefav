@@ -33,7 +33,9 @@ function ListsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const [activeList, setActiveList] = useState(null);
+  // La lista abierta va en la dirección: así se conserva al volver atrás o recargar.
+  const activeList = Number(searchParams.get('open')) || null;
+  const abrirLista = (id) => router.push(`/lists?open=${id}`);
   const [newListName, setNewListName] = useState('');
   const [newListColor, setNewListColor] = useState('blue');
   const [showNewList, setShowNewList] = useState(false);
@@ -44,11 +46,6 @@ function ListsContent() {
   useEffect(() => {
     if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
-
-  useEffect(() => {
-    const openId = searchParams.get('open');
-    if (openId) setActiveList(parseInt(openId));
-  }, [searchParams]);
 
   const { data: listas, isLoading } = useQuery({
     queryKey: ['listas'],
@@ -84,7 +81,7 @@ function ListsContent() {
 
   const deleteMutation = useMutation({
     mutationFn: (id) => listasAPI.delete(id),
-    onSuccess: () => { queryClient.invalidateQueries(['listas']); toast.success('Lista eliminada'); if (activeList === deleteMutation.variables) setActiveList(null); },
+    onSuccess: () => { queryClient.invalidateQueries(['listas']); toast.success('Lista eliminada'); },
     onError: () => toast.error('No se puede eliminar esta lista')
   });
 
@@ -136,7 +133,7 @@ function ListsContent() {
 
           {/* Cabecera */}
           <div className="flex items-center gap-4 mb-8">
-            <button onClick={() => setActiveList(null)} className="text-gray-500 hover:text-white transition-colors">
+            <button onClick={() => router.push('/lists')} aria-label="Volver a mis listas" className="text-gray-500 hover:text-white transition-colors">
               <ChevronLeft size={20} />
             </button>
             <div className={`p-2 rounded-xl ${config.bg} border ${config.border}`}>
@@ -286,7 +283,7 @@ function ListsContent() {
                   return (
                     <button
                       key={lista.id_lista}
-                      onClick={() => setActiveList(lista.id_lista)}
+                      onClick={() => abrirLista(lista.id_lista)}
                       className={`${config.bg} border ${config.border} rounded-2xl p-5 hover:brightness-110 transition-all text-left group relative overflow-hidden`}
                     >
                       {/* Glow de fondo */}
@@ -353,7 +350,7 @@ function ListsContent() {
                         </>
                       ) : (
                         <>
-                          <button onClick={() => setActiveList(lista.id_lista)} className="flex-1 flex items-center gap-3 text-left">
+                          <button onClick={() => abrirLista(lista.id_lista)} className="flex-1 flex items-center gap-3 text-left">
                             {(() => {
                               const col = COLOR_OPTIONS[lista.color] || COLOR_OPTIONS.gray;
                               return (

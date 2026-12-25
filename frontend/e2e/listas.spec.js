@@ -50,11 +50,11 @@ test('los controles de la lista siguen funcionando sin abrir la ficha', async ({
   await episodios.fill('6');
   await guardado;
   await expect(page.getByText('50%')).toBeVisible();
-  await expect(page).toHaveURL('/lists');
+  await expect(page).toHaveURL(/\/lists\?open=\d+$/);
 
   await page.getByRole('button', { name: `Quitar ${FARO.titulo} de la lista` }).click();
   await expect(page.getByText('Esta lista está vacía')).toBeVisible();
-  await expect(page).toHaveURL('/lists');
+  await expect(page).toHaveURL(/\/lists\?open=\d+$/);
 });
 
 test('muestra sin enlace un anime que no tiene ID de AniList', async ({ entrarComo, request }) => {
@@ -92,4 +92,24 @@ test('en el móvil se ven los botones de quitar, editar y eliminar', async ({ en
   }
   await abrirLista(usuaria, request, [FARO]);
   await expect(page.getByRole('button', { name: `Quitar ${FARO.titulo} de la lista` })).toHaveCSS('opacity', '1');
+});
+
+test('al volver de la ficha sigue abierta la misma lista', async ({ entrarComo, request }) => {
+  const usuaria = await entrarComo('Viajera');
+  const { page } = usuaria;
+  const titulo = page.getByRole('heading', { name: 'Watching', level: 1 });
+  await abrirLista(usuaria, request, [FARO]);
+
+  await page.getByRole('link', { name: FARO.titulo }).click();
+  await expect(page).toHaveURL(`/anime/${FARO.id}`);
+  await page.getByRole('button', { name: 'Volver', exact: true }).click();
+  await expect(titulo).toBeVisible();
+  await expect(page.getByRole('link', { name: FARO.titulo })).toBeVisible();
+
+  await page.reload();
+  await expect(titulo).toBeVisible();
+
+  await page.getByRole('button', { name: 'Volver a mis listas' }).click();
+  await expect(page.getByRole('heading', { name: 'Mis listas', level: 1 })).toBeVisible();
+  await expect(page).toHaveURL('/lists');
 });
