@@ -26,8 +26,75 @@ model Usuario {
   siguiendo         Seguidor[]      @relation("seguidor")
   seguidores        Seguidor[]      @relation("seguido")
   favoritos         Favorito[]
+  bloqueadoForo     Boolean         @default(false) @map("bloqueado_foro")
+  hilos             ForoHilo[]
+  mensajes          ForoMensaje[]
+  reportes          ForoReporte[]
 
   @@map("Usuario")
+}
+
+model ForoHilo {
+  idHilo          Int           @id @default(autoincrement()) @map("id_hilo")
+  idAnime         Int           @map("id_anime")
+  idUsuario       Int?          @map("id_usuario")
+  titulo          String        @db.VarChar(120)
+  cerrado         Boolean       @default(false)
+  fecha           DateTime      @default(now()) @db.Timestamp(3)
+  ultimaActividad DateTime      @default(now()) @map("ultima_actividad") @db.Timestamp(3)
+  anime           Anime         @relation(fields: [idAnime], references: [idAnime], onDelete: Cascade, onUpdate: NoAction, map: "Foro_Hilo_ibfk_1")
+  usuario         Usuario?      @relation(fields: [idUsuario], references: [idUsuario], onDelete: SetNull, onUpdate: NoAction, map: "Foro_Hilo_ibfk_2")
+  mensajes        ForoMensaje[]
+
+  @@index([idAnime, ultimaActividad, idHilo], map: "idx_hilos_anime")
+  @@index([idUsuario], map: "id_usuario")
+  @@map("Foro_Hilo")
+}
+
+enum EstadoMensaje {
+  visible
+  eliminado
+  oculto
+}
+
+model ForoMensaje {
+  idMensaje    Int           @id @default(autoincrement()) @map("id_mensaje")
+  idHilo       Int           @map("id_hilo")
+  idUsuario    Int?          @map("id_usuario")
+  texto        String        @db.Text
+  esRespuesta  Boolean       @default(true) @map("es_respuesta")
+  estado       EstadoMensaje @default(visible)
+  fecha        DateTime      @default(now()) @db.Timestamp(3)
+  fechaEdicion DateTime?     @map("fecha_edicion") @db.Timestamp(3)
+  hilo         ForoHilo      @relation(fields: [idHilo], references: [idHilo], onDelete: Cascade, onUpdate: NoAction, map: "Foro_Mensaje_ibfk_1")
+  usuario      Usuario?      @relation(fields: [idUsuario], references: [idUsuario], onDelete: SetNull, onUpdate: NoAction, map: "Foro_Mensaje_ibfk_2")
+  reportes     ForoReporte[]
+
+  @@index([idHilo, esRespuesta, fecha, idMensaje], map: "idx_mensajes_hilo")
+  @@index([idUsuario], map: "id_usuario")
+  @@map("Foro_Mensaje")
+}
+
+enum EstadoReporte {
+  pendiente
+  atendido
+  descartado
+}
+
+model ForoReporte {
+  idReporte Int           @id @default(autoincrement()) @map("id_reporte")
+  idMensaje Int           @map("id_mensaje")
+  idUsuario Int           @map("id_usuario")
+  motivo    String        @db.VarChar(300)
+  estado    EstadoReporte @default(pendiente)
+  fecha     DateTime      @default(now()) @db.Timestamp(3)
+  mensaje   ForoMensaje   @relation(fields: [idMensaje], references: [idMensaje], onDelete: Cascade, onUpdate: NoAction, map: "Foro_Reporte_ibfk_1")
+  usuario   Usuario       @relation(fields: [idUsuario], references: [idUsuario], onDelete: Cascade, onUpdate: NoAction, map: "Foro_Reporte_ibfk_2")
+
+  @@unique([idMensaje, idUsuario], map: "uq_reporte")
+  @@index([estado, fecha], map: "idx_reportes_estado")
+  @@index([idUsuario], map: "id_usuario")
+  @@map("Foro_Reporte")
 }
 
 enum TipoFavorito {
@@ -74,6 +141,7 @@ model Anime {
   puntuaciones    Puntuacion[]
   recomendaciones Recomendacion[]
   resenias        Resenia[]
+  hilos           ForoHilo[]
 
   @@index([malId], map: "mal_id")
   @@map("Anime")
@@ -184,6 +252,7 @@ model Recomendacion {
 enum Rol {
   user
   admin
+  demo
 }
 
 enum TipoLista {
