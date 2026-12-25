@@ -1,7 +1,5 @@
 const Lista = require('../models/Lista');
 const Anime = require('../models/Anime');
-const importarAnime = require('../services/importarAnime');
-const { responderError } = require('./anilistController');
 
 // Obtener todas las listas del usuario autenticado
 const getUserLists = async (req, res) => {
@@ -97,12 +95,12 @@ const deleteList = async (req, res) => {
   }
 };
 
-// Agregar anime a una lista (con importación automática desde AniList)
+// Agregar anime a una lista
 const addAnimeToList = async (req, res) => {
   try {
     const userId = req.user.id;
     const { id } = req.params;
-    const { animeId, anilistId } = req.body;
+    const { animeId, episodios } = req.body;
     
     // Verificar que la lista pertenece al usuario
     const lista = await Lista.findById(id, userId);
@@ -110,10 +108,7 @@ const addAnimeToList = async (req, res) => {
       return res.status(404).json({ error: 'Lista no encontrada' });
     }
     
-    let finalAnimeId = animeId;
-    if (anilistId && !animeId) finalAnimeId = (await importarAnime(anilistId)).id;
-
-    const added = await Lista.addAnime(id, finalAnimeId);
+    const added = await Lista.addAnime(id, animeId);
     
     if (!added) {
       return res.status(400).json({ error: 'El anime ya está en la lista' });
@@ -121,21 +116,20 @@ const addAnimeToList = async (req, res) => {
 
     // Si la lista es "Completed", marcar todos los episodios como vistos
     if (lista.nombre === 'Completed') {
-      const anime = await Anime.findById(finalAnimeId);
-      if (anime && anime.num_episodios > 0) {
-        await Lista.updateProgress(id, finalAnimeId, anime.num_episodios);
-      }
+      const total = episodios || (await Anime.findById(animeId))?.num_episodios;
+      if (total > 0) await Lista.updateProgress(id, animeId, total);
     }
     
     res.status(201).json({ 
       message: 'Anime agregado a la lista',
-      animeId: finalAnimeId
+      animeId
     });
   } catch (error) {
     if (error.code === 'ER_NO_REFERENCED_ROW_2') {
       return res.status(404).json({ error: 'Anime no encontrado' });
     }
-    responderError(res, error, 'Error al agregar anime');
+    console.error('Error en addAnimeToList:', error);
+    res.status(500).json({ error: 'Error al agregar anime' });
   }
 };
 

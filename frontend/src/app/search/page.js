@@ -68,7 +68,7 @@ export default function SearchPage() {
   const handleAdd = async () => {
     if (!selectedList) { toast.error('Selecciona una lista'); return; }
     try {
-      await listasAPI.addAnime(selectedList, { anilistId: selectedAnime.anilist_id });
+      await listasAPI.addAnime(selectedList, selectedAnime);
       toast.success(`"${selectedAnime.titulo}" añadido`);
       setSelectedAnime(null);
       setSelectedList('');

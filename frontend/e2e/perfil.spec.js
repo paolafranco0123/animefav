@@ -1,12 +1,8 @@
 import { test, expect } from './apoyo';
-import { API, FARO } from './entorno';
+import { FARO } from './entorno';
 
-test('abre desde el perfil la ficha de un anime puntuado', async ({ entrarComo, request }) => {
-  const { page, token } = await entrarComo('Critica');
-  const headers = { Authorization: `Bearer ${token}` };
-  const importado = await request.post(`${API}/anilist/import/${FARO.id}`, { headers });
-  expect(importado.ok()).toBe(true);
-
+test('abre desde el perfil la ficha de un anime puntuado', async ({ entrarComo }) => {
+  const { page } = await entrarComo('Critica');
   await page.goto(`/anime/${FARO.id}`);
   await page.getByRole('button', { name: 'Puntuar con 8', exact: true }).click();
   await expect(page.getByText('Puntuación guardada')).toBeVisible();

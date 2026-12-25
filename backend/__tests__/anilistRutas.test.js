@@ -78,7 +78,8 @@ describe('Rutas de AniList', () => {
   });
 
   it('añade a una lista por ID de AniList y lo muestra en el calendario', async () => {
-    const res = await conSesion(request(app).post(`/api/listas/${listaId}/animes`)).send({ anilistId: ID });
+    const { animeId } = (await importar(ID)).body;
+    const res = await conSesion(request(app).post(`/api/listas/${listaId}/animes`)).send({ animeId });
     expect(res.status).toBe(201);
     mockGetEmisiones.mockResolvedValue([{ anilist_id: ID, titulo: marca, imagen: 'x', episodios: null, score: 8, proximo_episodio: 3, proxima_emision: '2027-01-03T14:16:00.000Z' }]);
     const calendario = await conSesion(request(app).get('/api/anilist/calendario'));

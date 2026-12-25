@@ -39,13 +39,24 @@ export const authAPI = {
 updateProfile: (data) => api.put('/users/profile', data),
 };
 
+// El backend solo guarda lo mínimo de cada anime; el resto se pide siempre a AniList.
+export const animesAPI = {
+  getGuardado: (anilistId) => api.get(`/animes/anilist/${anilistId}`),
+  guardar: ({ anilist_id, titulo, imagen_grande }) =>
+    api.post('/animes/anilist', { anilistId: anilist_id, titulo: titulo.slice(0, 255), imagen: imagen_grande || null })
+};
+
 export const listasAPI = {
   getAll: () => api.get('/listas'),
   create: (nombre, color) => api.post('/listas', { nombre, color }),
   update: (id, nombre) => api.put(`/listas/${id}`, { nombre }),
   delete: (id) => api.delete(`/listas/${id}`),
   getAnimes: (id) => api.get(`/listas/${id}/animes`),
-  addAnime: (id, data) => api.post(`/listas/${id}/animes`, data),
+  // El total de episodios solo se usa en «Completed», donde se marcan todos como vistos.
+  addAnime: async (id, anime) => {
+    const { data } = await animesAPI.guardar(anime);
+    return api.post(`/listas/${id}/animes`, { animeId: data.animeId, episodios: anime.episodios ?? undefined });
+  },
   removeAnime: (id, animeId) => api.delete(`/listas/${id}/animes/${animeId}`),
   updateProgress: (id, animeId, episodios_vistos) =>
     api.patch(`/listas/${id}/animes/${animeId}/progress`, { episodios_vistos })
@@ -63,9 +74,7 @@ export const adminAPI = {
 };
 
 export const anilistAPI = {
-  getById: (id) => api.get(`/anilist/anime/${id}`),
-  getCalendario: () => api.get('/anilist/calendario'),
-  import: (id) => api.post(`/anilist/import/${id}`)
+  getCalendario: () => api.get('/anilist/calendario')
 };
 
 export const puntuacionesAPI = {

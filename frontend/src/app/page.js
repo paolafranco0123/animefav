@@ -36,7 +36,7 @@ function AnimeCard({ anime, onAdd }) {
           </div>
         )}
         <button
-          onClick={(e) => { e.stopPropagation(); onAdd(anime.anilist_id, title); }}
+          onClick={(e) => { e.stopPropagation(); onAdd(anime); }}
           className="absolute top-2 left-2 bg-rose-600 hover:bg-rose-500 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all shadow-lg"
         >
           <Plus size={12} />
@@ -61,7 +61,7 @@ export default function HomePage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [search, setSearch] = useState('');
-  const [addingTo, setAddingTo] = useState(null); // {anilistId, titulo}
+  const [addingTo, setAddingTo] = useState(null); // anime elegido
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -99,7 +99,7 @@ export default function HomePage() {
 
   const handleAddToList = async (listaId) => {
     try {
-      await listasAPI.addAnime(listaId, { anilistId: Number(addingTo.anilistId) });
+      await listasAPI.addAnime(listaId, addingTo);
       toast.success(`"${addingTo.titulo}" añadido`);
       setAddingTo(null);
       queryClient.invalidateQueries(['listas']);
@@ -161,7 +161,7 @@ if (loading || !user) return null;
               <p className="text-xs text-gray-500 mb-3">Resultados para "{search}"</p>
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
                 {searchResults.map(anime => (
-                  <AnimeCard key={anime.anilist_id} anime={anime} onAdd={(anilistId, titulo) => setAddingTo({ anilistId, titulo })} />
+                  <AnimeCard key={anime.anilist_id} anime={anime} onAdd={setAddingTo} />
                 ))}
               </div>
             </div>
@@ -211,7 +211,7 @@ if (loading || !user) return null;
             <AvisoAnilist error={errorTop} onReintentar={repetirTop} />
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
-              {topAnimes.map(anime => <AnimeCard key={anime.anilist_id} anime={anime} onAdd={(anilistId, titulo) => setAddingTo({ anilistId, titulo })} />)}
+              {topAnimes.map(anime => <AnimeCard key={anime.anilist_id} anime={anime} onAdd={setAddingTo} />)}
             </div>
           )}
         </section>
@@ -233,7 +233,7 @@ if (loading || !user) return null;
             <AvisoAnilist error={errorSeason} onReintentar={repetirSeason} />
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
-              {seasonAnimes.map(anime => <AnimeCard key={anime.anilist_id} anime={anime} onAdd={(anilistId, titulo) => setAddingTo({ anilistId, titulo })} />)}
+              {seasonAnimes.map(anime => <AnimeCard key={anime.anilist_id} anime={anime} onAdd={setAddingTo} />)}
             </div>
           )}
         </section>

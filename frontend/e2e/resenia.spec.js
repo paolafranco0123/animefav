@@ -1,12 +1,7 @@
 import { test, expect } from './apoyo';
 import { COCINA } from './entorno';
 
-// La ficha guarda el anime en la base de datos al abrirse; hasta entonces no se puede reseñar.
-const abrirFicha = async (page) => {
-  const importado = page.waitForResponse((r) => r.url().includes('/anilist/import/') && r.ok());
-  await page.goto(`/anime/${COCINA.id}`);
-  await importado;
-};
+const abrirFicha = (page) => page.goto(`/anime/${COCINA.id}`);
 
 test('escribe una reseña, puntúa el anime y otro usuario le da «me gusta»', async ({ entrarComo }) => {
   const autora = await entrarComo('Autora');

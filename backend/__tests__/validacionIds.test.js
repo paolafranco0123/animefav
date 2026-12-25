@@ -75,7 +75,7 @@ describe('Identificadores y reseñas', () => {
     expect((await anadir({ animeId: INEXISTENTE })).status).toBe(404);
   });
 
-  it.each([[{}], [{ animeId: 'abc' }], [{ anilistId: '../top' }], [{ anilistId: 0 }]])('rechaza con 400 añadir %j', async (datos) => {
+  it.each([[{}], [{ animeId: 'abc' }], [{ anilistId: 5 }], [{ animeId: 1, episodios: -1 }]])('rechaza con 400 añadir %j', async (datos) => {
     expect((await anadir(datos)).status).toBe(400);
   });
 });

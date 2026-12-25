@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { progreso } = require('./valores');
 
 // Los mismos colores que ofrece la web en COLOR_OPTIONS (frontend/src/app/lists/page.js).
 const COLORES = ['blue', 'green', 'purple', 'yellow', 'rose', 'orange', 'cyan', 'gray'];
@@ -13,8 +14,7 @@ const crearLista = z.object({ nombre, color: z.enum(COLORES, { error: 'El color 
 const editarLista = z.object({ nombre });
 
 const id = z.int({ error: 'El identificador no es válido' }).min(1, 'El identificador no es válido').max(2147483647, 'El identificador no es válido');
-const anadirAnime = z
-  .object({ animeId: id.optional(), anilistId: id.optional() })
-  .refine(({ animeId, anilistId }) => animeId || anilistId, 'Debes proporcionar animeId o anilistId');
+// El total de episodios lo envía el navegador y solo afecta al progreso de quien lo añade.
+const anadirAnime = z.object({ animeId: id, episodios: progreso.shape.episodios_vistos.optional() });
 
 module.exports = { crearLista, editarLista, anadirAnime };

@@ -1,6 +1,6 @@
 import { test, expect } from './apoyo';
 import { ANILIST, averiarAnilist, repararAnilist } from './anilist';
-import { FARO } from './entorno';
+import { API, FARO } from './entorno';
 
 const NO_RESPONDE = 'AniList no responde ahora mismo. Inténtalo en unos minutos.';
 const contarPeticiones = (page) => {
@@ -23,6 +23,30 @@ test('si AniList falla, la portada avisa y el resto de la página funciona', asy
   await repararAnilist(page);
   await page.getByRole('button', { name: 'Reintentar' }).first().click();
   await expect(page.getByRole('heading', { name: FARO.titulo }).first()).toBeVisible();
+});
+
+test('la ficha explica si AniList falla o si el anime no existe', async ({ entrarComo }) => {
+  const { page } = await entrarComo('Paciente');
+  await averiarAnilist(page);
+  await page.goto(`/anime/${FARO.id}`);
+  await expect(page.getByText(NO_RESPONDE)).toBeVisible();
+  await repararAnilist(page);
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.getByRole('heading', { name: FARO.titulo, level: 1 })).toBeVisible();
+
+  for (const id of ['2100009999', 'abc']) {
+    await page.goto(`/anime/${id}`);
+    await expect(page.getByText('Este anime no existe en AniList.')).toBeVisible();
+  }
+});
+
+test('visitar una ficha no guarda el anime', async ({ entrarComo, request }) => {
+  const { page } = await entrarComo('Mirona');
+  const TREN = 2100000003;
+  const consultado = page.waitForResponse((r) => r.url().endsWith(`/animes/anilist/${TREN}`));
+  await page.goto(`/anime/${TREN}`);
+  await consultado;
+  expect(await (await request.get(`${API}/animes/anilist/${TREN}`)).json()).toEqual({ animeId: null });
 });
 
 test('una búsqueda fallida no dice que no haya resultados', async ({ entrarComo }) => {

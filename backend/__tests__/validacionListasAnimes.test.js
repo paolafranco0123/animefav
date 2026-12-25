@@ -57,6 +57,19 @@ describe('Validación de listas y animes', () => {
     expect((await conSesion(request(app).put(`/api/listas/${listaId}`)).send({ nombre: ' ' })).status).toBe(400);
   });
 
+  it.each([
+    ['Completed', { episodios: 24 }, 24],
+    ['Completed', {}, 12],
+    ['Watching', { episodios: 24 }, 0],
+  ])('al añadir a %s con %j quedan vistos %i episodios', async (nombre, datos, vistos) => {
+    const [{ insertId }] = await db.execute('INSERT INTO Lista (nombre, id_usuario) VALUES (?, ?)', [nombre, userId]);
+    const res = await conSesion(request(app).post(`/api/listas/${insertId}/animes`)).send({ animeId, ...datos });
+    expect(res.status).toBe(201);
+    const [filas] = await db.execute('SELECT episodios_vistos FROM Lista_Anime WHERE id_lista = ?', [insertId]);
+    expect(filas).toEqual([{ episodios_vistos: vistos }]);
+    await db.execute('DELETE FROM Lista WHERE id_lista = ?', [insertId]);
+  });
+
   it('edita solo los campos enviados de un anime', async () => {
     expect((await editarAnime({ num_episodios: 24 })).status).toBe(200);
     expect(await leerAnime()).toMatchObject({ titulo: email, descripcion: 'Original', num_episodios: 24 });

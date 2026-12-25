@@ -1,13 +1,16 @@
 import { test, expect } from './apoyo';
 import { API, COCINA, FARO } from './entorno';
+import { averiarAnilist } from './anilist';
 
 // Guarda los animes en «Watching» y abre esa lista desde la página de listas.
 const abrirLista = async ({ page, token }, request, animes) => {
   const headers = { Authorization: `Bearer ${token}` };
   const listas = await (await request.get(`${API}/listas`, { headers })).json();
   const { id_lista } = listas.find((lista) => lista.nombre === 'Watching');
-  for (const { id } of animes) {
-    const alta = await request.post(`${API}/listas/${id_lista}/animes`, { headers, data: { anilistId: id } });
+  for (const { id, titulo } of animes) {
+    const guardado = await request.post(`${API}/animes/anilist`, { headers, data: { anilistId: id, titulo, imagen: `https://s4.anilist.co/e2e/${id}-xl.jpg` } });
+    const { animeId } = await guardado.json();
+    const alta = await request.post(`${API}/listas/${id_lista}/animes`, { headers, data: { animeId } });
     expect(alta.status()).toBe(201);
   }
   await page.goto('/lists');
@@ -30,6 +33,24 @@ test('abre la ficha de un anime desde una lista', async ({ entrarComo, request }
   await expect(page).toHaveURL(`/anime/${FARO.id}`);
   await expect(page.getByRole('heading', { name: FARO.titulo, level: 1 })).toBeVisible();
   await expect(page.getByText(`Sinopsis de ${FARO.titulo}.`)).toBeVisible();
+});
+
+test('añade un anime desde su ficha; en «Completed» quedan vistos todos los episodios', async ({ entrarComo }) => {
+  const { page } = await entrarComo('Completista');
+  await page.goto(`/anime/${FARO.id}`);
+  for (const lista of ['Watching', 'Completed']) {
+    await page.getByRole('button', { name: 'Añadir a lista' }).click();
+    await page.getByRole('button', { name: lista, exact: true }).click();
+    await page.getByRole('button', { name: 'Añadir', exact: true }).click();
+    await expect(page.getByText('Anime añadido a la lista').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Añadir a lista' })).toHaveCount(0);
+  }
+  await page.goto('/lists');
+  await page.getByRole('button', { name: /Completed/ }).click();
+  await expect(page.getByText('✓ 12 eps')).toBeVisible();
+  await page.goto('/lists');
+  await page.getByRole('button', { name: /Watching/ }).click();
+  await expect(page.getByLabel(`Episodios vistos de ${FARO.titulo}`)).toHaveValue('0');
 });
 
 test('abre la ficha con el teclado', async ({ entrarComo, request }) => {
@@ -55,6 +76,27 @@ test('los controles de la lista siguen funcionando sin abrir la ficha', async ({
   await page.getByRole('button', { name: `Quitar ${FARO.titulo} de la lista` }).click();
   await expect(page.getByText('Esta lista está vacía')).toBeVisible();
   await expect(page).toHaveURL(/\/lists\?open=\d+$/);
+});
+
+test('no deja marcar más episodios de los que tiene el anime', async ({ entrarComo, request }) => {
+  const usuaria = await entrarComo('Exagerada');
+  const { page } = usuaria;
+  await abrirLista(usuaria, request, [FARO]);
+  await expect(page.getByText('/12')).toBeVisible();
+  const guardado = page.waitForResponse((r) => r.url().endsWith('/progress') && r.ok());
+  await page.getByLabel(`Episodios vistos de ${FARO.titulo}`).fill('40');
+  await guardado;
+  await expect(page.getByLabel(`Episodios vistos de ${FARO.titulo}`)).toHaveValue('12');
+  await expect(page.getByText('100%')).toBeVisible();
+});
+
+test('si AniList falla, la lista se sigue viendo y avisa', async ({ entrarComo, request }) => {
+  const usuaria = await entrarComo('Paciente');
+  await averiarAnilist(usuaria.page);
+  await abrirLista(usuaria, request, [FARO]);
+  await expect(usuaria.page.getByRole('link', { name: FARO.titulo })).toBeVisible();
+  await expect(usuaria.page.getByRole('alert').filter({ hasText: 'AniList no responde ahora mismo.' })).toBeVisible();
+  await expect(usuaria.page.getByText('/?')).toBeVisible();
 });
 
 test('muestra sin enlace un anime que no tiene ID de AniList', async ({ entrarComo, request }) => {

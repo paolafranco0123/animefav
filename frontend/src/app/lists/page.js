@@ -4,6 +4,8 @@ import { Suspense, useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI } from '@/lib/api';
+import { getFichas } from '@/lib/anilist';
+import AvisoAnilist from '@/components/AvisoAnilist';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Plus, Trash2, Edit2, Check, X, Loader2, Eye, CheckCircle, Clock, PauseCircle, XCircle, BookmarkPlus, ChevronLeft } from 'lucide-react';
@@ -71,6 +73,14 @@ function ListsContent() {
     queryKey: ['lista-animes', activeList],
     queryFn: () => listasAPI.getAnimes(activeList).then(r => r.data),
     enabled: !!activeList
+  });
+
+  // El total de episodios no está en nuestra base de datos: se pide a AniList
+  const idsAnilist = (animesEnLista || []).map(a => a.anilist_id).filter(Boolean);
+  const { data: fichas, error: errorFichas, refetch: repetirFichas } = useQuery({
+    queryKey: ['fichas', idsAnilist],
+    queryFn: () => getFichas(idsAnilist),
+    enabled: idsAnilist.length > 0
   });
 
   const createMutation = useMutation({
@@ -145,6 +155,10 @@ function ListsContent() {
             </div>
           </div>
 
+          {errorFichas && (
+            <div className="mb-6"><AvisoAnilist error={errorFichas} onReintentar={repetirFichas} /></div>
+          )}
+
           {loadingAnimes ? (
             <div className="flex justify-center py-20"><Loader2 size={32} className="text-rose-500 animate-spin" /></div>
           ) : !animesEnLista?.length ? (
@@ -156,7 +170,8 @@ function ListsContent() {
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {animesEnLista.map(anime => {
-                const pct = anime.num_episodios > 0 ? Math.round((anime.episodios_vistos / anime.num_episodios) * 100) : 0;
+                const total = fichas?.[anime.anilist_id]?.episodios || anime.num_episodios || 0;
+                const pct = total > 0 ? Math.min(100, Math.round((anime.episodios_vistos / total) * 100)) : 0;
                 return (
                   <div key={anime.id_anime} className="group relative bg-gray-900 rounded-xl overflow-hidden border border-gray-800 hover:border-gray-700 transition-all">
                     {/* Portada */}
@@ -192,19 +207,19 @@ function ListsContent() {
                       <div className="relative z-10 flex items-center justify-between gap-1">
                         <span className="text-gray-600 text-xs">{pct}%</span>
                         {listaActiva?.nombre === 'Completed' ? (
-                          <span className="text-green-400 text-xs font-semibold">✓ {anime.num_episodios || anime.episodios_vistos} eps</span>
+                          <span className="text-green-400 text-xs font-semibold">✓ {total || anime.episodios_vistos} eps</span>
                         ) : (
                           <div className="flex items-center gap-1">
                             <input
                               type="number"
                               aria-label={`Episodios vistos de ${anime.titulo}`}
                               min={0}
-                              max={anime.num_episodios || 9999}
+                              max={total || 9999}
                               value={anime.episodios_vistos}
-                              onChange={e => updateProgressMutation.mutate({ listaId: activeList, animeId: anime.id_anime, episodios: parseInt(e.target.value) || 0 })}
+                              onChange={e => updateProgressMutation.mutate({ listaId: activeList, animeId: anime.id_anime, episodios: Math.min(Math.max(parseInt(e.target.value) || 0, 0), total || 9999) })}
                               className="w-10 bg-gray-800 border border-gray-700 rounded px-1.5 py-0.5 text-white text-xs focus:outline-none focus:border-rose-500/50 text-center"
                             />
-                            <span className="text-gray-600 text-xs">/{anime.num_episodios || '?'}</span>
+                            <span className="text-gray-600 text-xs">/{total || '?'}</span>
                           </div>
                         )}
                       </div>

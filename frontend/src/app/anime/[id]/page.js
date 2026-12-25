@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { anilistAPI, listasAPI, puntuacionesAPI, reseniasAPI } from '@/lib/api';
+import { animesAPI, listasAPI, puntuacionesAPI, reseniasAPI } from '@/lib/api';
+import { getAnime } from '@/lib/anilist';
+import AvisoAnilist from '@/components/AvisoAnilist';
 import { useRouter, useParams } from 'next/navigation';
 import { Star, Plus, Loader2, ChevronLeft, ExternalLink, Tv, Calendar, Users, Heart } from 'lucide-react';
 import Link from 'next/link';
@@ -54,9 +56,9 @@ export default function AnimeDetailPage() {
     if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
 
-const { data: anime, isLoading } = useQuery({
+const { data: anime, isLoading, error, refetch } = useQuery({
     queryKey: ['anime', anilistId],
-    queryFn: () => anilistAPI.getById(anilistId).then(r => r.data),
+    queryFn: () => getAnime(anilistId),
     enabled: !!anilistId && !!user
   });
 
@@ -66,17 +68,21 @@ const { data: anime, isLoading } = useQuery({
     enabled: !!user
   });
 
-  // Helper para obtener id local del anime
-// Importar una sola vez y guardar el id
-const { data: localAnimeId } = useQuery({
-  queryKey: ['local-anime-id', anilistId],
-  queryFn: async () => {
-    const r = await anilistAPI.import(anilistId);
-    return r.data?.animeId;
-  },
-  enabled: !!anilistId && !!user && !isLoading && !!anime,
-  staleTime: Infinity  
-});
+  // Id del anime en nuestra base de datos, o null si nadie lo ha usado todavía
+  const { data: localAnimeId } = useQuery({
+    queryKey: ['local-anime-id', anilistId],
+    queryFn: () => animesAPI.getGuardado(anilistId).then(r => r.data.animeId),
+    enabled: !!user && !!anime
+  });
+
+  // Se guarda al puntuarlo, reseñarlo o añadirlo a una lista, no por visitar su ficha
+  const asegurarGuardado = async () => {
+    if (localAnimeId) return localAnimeId;
+    const { data } = await animesAPI.guardar(anime);
+    queryClient.setQueryData(['local-anime-id', anilistId], data.animeId);
+    return data.animeId;
+  };
+
 // Puntuación
 const { data: miPuntuacion } = useQuery({
   queryKey: ['puntuacion', anilistId],
@@ -152,7 +158,7 @@ useEffect(() => {
 }, [miResenia]);
 
   const addToListMutation = useMutation({
-    mutationFn: () => listasAPI.addAnime(selectedList, { anilistId: Number(anilistId) }),
+    mutationFn: () => listasAPI.addAnime(selectedList, anime),
     onSuccess: () => {
       toast.success('Anime añadido a la lista');
       setAddingTo(false);
@@ -163,10 +169,7 @@ useEffect(() => {
   });
 
   const rateMutation = useMutation({
-  mutationFn: (valor) => {
-    if (!localAnimeId) throw new Error('Anime no encontrado');
-    return puntuacionesAPI.rate(localAnimeId, valor);
-  },
+  mutationFn: async (valor) => puntuacionesAPI.rate(await asegurarGuardado(), valor),
   onSuccess: () => {
     toast.success('Puntuación guardada');
     queryClient.invalidateQueries(['puntuacion', anilistId]);
@@ -181,10 +184,10 @@ useEffect(() => {
       <Loader2 size={32} className="text-rose-500 animate-spin" />
     </div>
   );
-if (!anime && !isLoading) return (
-  <main className="min-h-screen bg-gray-950 flex flex-col items-center justify-center gap-4">
+if (!anime) return (
+  <main className="min-h-screen bg-gray-950 flex flex-col items-center justify-center gap-4 px-4">
     <p className="text-white text-lg font-bold">No se pudo cargar este anime</p>
-    <p className="text-gray-500 text-sm">AniList no está disponible o este anime no existe</p>
+    <AvisoAnilist error={error} onReintentar={error?.tipo === 'no-encontrado' ? undefined : refetch} />
     <button
       onClick={() => router.back()}
       className="text-rose-400 hover:text-rose-300 text-sm transition-colors"
@@ -389,12 +392,10 @@ if (!anime && !isLoading) return (
     return;
   }
   try {
-
-if (!localAnimeId) { toast.error('No se pudo guardar'); return; }
 if (miResenia?.id_resenia) {
   await reseniasAPI.update(miResenia.id_resenia, reviewText.trim());
 } else {
-  await reseniasAPI.create(localAnimeId, reviewText.trim());
+  await reseniasAPI.create(await asegurarGuardado(), reviewText.trim());
 }
     toast.success('Reseña guardada');
     setEditingReview(false);

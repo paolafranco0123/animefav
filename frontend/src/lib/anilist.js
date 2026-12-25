@@ -111,12 +111,53 @@ const PAGINA = `
     }
   }`;
 
+const DETALLE = `
+  query ($id: Int) {
+    Media(id: $id, type: ANIME) {
+      ${CAMPOS_RESUMEN}
+      description(asHtml: false) genres format status season seasonYear duration source isAdult
+      studios(isMain: true) { nodes { name } }
+      trailer { id site }
+      relations { edges { relationType(version: 2) node { id type title { romaji } } } }
+    }
+  }`;
+
 const PERSONAJES = `
   query ($id: Int) {
     Media(id: $id, type: ANIME) {
       characters(sort: [ROLE, RELEVANCE], perPage: 25) { nodes { id name { full } image { large } } }
     }
   }`;
+
+const FORMATOS = { TV: 'TV', TV_SHORT: 'TV corto', MOVIE: 'Película', OVA: 'OVA', ONA: 'ONA', SPECIAL: 'Especial', MUSIC: 'Musical' };
+const ESTADOS = { RELEASING: 'En emisión', FINISHED: 'Finalizado', NOT_YET_RELEASED: 'Próximamente', CANCELLED: 'Cancelado', HIATUS: 'En pausa' };
+const TEMPORADAS = { WINTER: 'Invierno', SPRING: 'Primavera', SUMMER: 'Verano', FALL: 'Otoño' };
+const RELACIONES = {
+  PREQUEL: 'Precuela', SEQUEL: 'Secuela', PARENT: 'Historia principal', SIDE_STORY: 'Historia paralela', SUMMARY: 'Resumen',
+  ALTERNATIVE: 'Versión alternativa', SPIN_OFF: 'Spin-off', CHARACTER: 'Personajes en común', COMPILATION: 'Recopilación', CONTAINS: 'Contiene',
+};
+// MANGA -> Manga, LIGHT_NOVEL -> Light novel
+const legible = (codigo) => (codigo ? codigo.charAt(0) + codigo.slice(1).toLowerCase().replaceAll('_', ' ') : null);
+
+const ENTIDADES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#039;': "'", '&#39;': "'", '&nbsp;': ' ', '&mdash;': '—' };
+const limpiarTexto = (html) =>
+  (html || '')
+    .replace(/\r?\n/g, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&(?:amp|lt|gt|quot|nbsp|mdash|#0?39);/g, (entidad) => ENTIDADES[entidad])
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+const FICHAS = `
+  query ($ids: [Int], $perPage: Int) {
+    Page(perPage: $perPage) { media(id_in: $ids, type: ANIME) { id episodes genres } }
+  }`;
+
+const POR_PAGINA = 50; // máximo de AniList
+const enLotes = (ids) =>
+  Array.from({ length: Math.ceil(ids.length / POR_PAGINA) }, (_, i) => ids.slice(i * POR_PAGINA, (i + 1) * POR_PAGINA));
 
 // Solo si se conoce el día exacto.
 const aFecha = ({ year, month, day } = {}) =>
@@ -131,6 +172,24 @@ const aResumen = (media) => ({
   score: media.averageScore ? media.averageScore / 10 : null,
   episodios: media.episodes,
   fecha_estreno: aFecha(media.startDate ?? {}),
+});
+
+const aDetalle = (media) => ({
+  ...aResumen(media),
+  sinopsis: limpiarTexto(media.description),
+  generos: media.genres || [],
+  estudios: media.studios?.nodes.map((estudio) => estudio.name) || [],
+  trailer: media.trailer?.site === 'youtube' ? `https://www.youtube.com/embed/${media.trailer.id}` : null,
+  tipo: FORMATOS[media.format] || null,
+  estado: ESTADOS[media.status] || null,
+  en_emision: media.status === 'RELEASING',
+  temporada: media.season ? `${TEMPORADAS[media.season]} ${media.seasonYear}` : null,
+  duracion: media.duration ? `${media.duration} min` : null,
+  fuente: legible(media.source),
+  adulto: Boolean(media.isAdult),
+  relacionados: (media.relations?.edges || [])
+    .filter(({ node }) => node.type === 'ANIME')
+    .map(({ relationType, node }) => ({ anilist_id: node.id, titulo: node.title.romaji, relacion: RELACIONES[relationType] || 'Otro' })),
 });
 
 const pedirPagina = (nombre, duracion, variables) =>
@@ -161,6 +220,34 @@ export const getTemporada = (fecha = new Date()) =>
     seasonYear: fecha.getUTCFullYear(),
     sort: ['POPULARITY_DESC'],
   });
+
+export async function getAnime(id) {
+  // El ID viene de la dirección de la página: puede ser cualquier cosa.
+  if (!/^[1-9]\d{0,9}$/.test(id)) throw new AnilistError('no-encontrado');
+  return conCache(`anime:${id}`, DURACION.DETALLE, async () => aDetalle((await consultar(DETALLE, { id: Number(id) })).Media));
+}
+
+// Episodios y géneros de varios animes, por ID: { 21: { episodios, generos } }.
+// Cada anime tiene su propia copia: al cambiar una lista solo se piden los nuevos.
+export async function getFichas(ids) {
+  const copias = Object.fromEntries([...new Set(ids)].map((id) => [id, leer(`ficha:${id}`)]));
+  const faltan = Object.keys(copias).filter((id) => !vigente(copias[id], DURACION.DETALLE)).map(Number);
+  const nuevas = {};
+  try {
+    for (const lote of enLotes(faltan)) {
+      const { Page } = await consultar(FICHAS, { ids: lote, perPage: POR_PAGINA });
+      for (const { id, episodes, genres } of Page.media) {
+        nuevas[id] = { episodios: episodes, generos: genres || [] };
+        guardar(`ficha:${id}`, nuevas[id]);
+      }
+    }
+  } catch (error) {
+    if (!faltan.every((id) => nuevas[id] || vigente(copias[id], RESPALDO))) throw error;
+  }
+  return Object.fromEntries(
+    Object.keys(copias).map((id) => [id, nuevas[id] ?? copias[id]?.datos]).filter(([, ficha]) => ficha)
+  );
+}
 
 export const getPersonajes = (id) =>
   conCache(`personajes:${id}`, DURACION.PERSONAJES, async () =>
