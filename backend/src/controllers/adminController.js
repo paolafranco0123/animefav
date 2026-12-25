@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const Foro = require('../models/Foro');
 
 const getDashboard = async (req, res) => {
   try {
@@ -48,7 +49,7 @@ const updateUsuarioRol = async (req, res) => {
   try {
     const { id } = req.params;
     const { rol } = req.body;
-    if (!['user', 'admin'].includes(rol)) {
+    if (!['user', 'admin', 'demo'].includes(rol)) {
       return res.status(400).json({ error: 'Rol inválido' });
     }
     await db.execute('UPDATE Usuario SET rol = ? WHERE id_usuario = ?', [rol, id]);
@@ -65,7 +66,7 @@ const deleteUsuario = async (req, res) => {
     if (parseInt(id) === req.user.id) {
       return res.status(400).json({ error: 'No puedes eliminarte a ti mismo' });
     }
-    await db.execute('DELETE FROM Usuario WHERE id_usuario = ?', [id]);
+    await Foro.borrarCuenta(id);
     res.json({ message: 'Usuario eliminado' });
   } catch (error) {
     console.error('Error en deleteUsuario:', error);

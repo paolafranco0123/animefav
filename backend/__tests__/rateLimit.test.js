@@ -92,6 +92,31 @@ describe('Límite de peticiones', () => {
     await db.execute('DELETE FROM Usuario WHERE id_usuario = ?', [insertId]);
   });
 
+  it('limita los hilos y los mensajes del foro por usuario; editar cuenta como escribir', async () => {
+    const [{ insertId: id }] = await db.execute(
+      'INSERT INTO Usuario (nombre, email, password, fecha_registro) VALUES (?, ?, ?, NOW() - INTERVAL 1 DAY)', ['Foro', `foro_${Date.now()}@animefav.test`, 'x']);
+    const [{ insertId: anime }] = await db.execute('INSERT INTO Anime (titulo) VALUES (?)', ['Límite del foro']);
+    const cabecera = `Bearer ${jwt.sign({ id, rol: 'user' }, process.env.JWT_SECRET)}`;
+    const pedir = (metodo, ruta, datos) => request(app)[metodo](`/api/foro${ruta}`).set('Authorization', cabecera).send(datos);
+    const crear = (titulo = 'Un título válido') => pedir('post', `/animes/${anime}/hilos`, { titulo, texto: 'Hola' });
+
+    expect((await crear('no')).status).toBe(400); // con errores no gasta intentos
+    const hilos = [await crear(), await crear(), await crear(), await crear()];
+    expect(hilos.map((r) => r.status)).toEqual([201, 201, 201, 429]);
+    expect(hilos[3].body.error).toMatch(/varios hilos/);
+
+    const hilo = hilos[0].body.id_hilo;
+    const responder = () => pedir('post', `/hilos/${hilo}/mensajes`, { texto: 'Hola' });
+    const { id_mensaje: mensaje } = (await responder()).body;
+    for (let i = 0; i < 9; i++) {
+      expect((await (i % 2 ? responder() : pedir('put', `/mensajes/${mensaje}`, { texto: 'Otra cosa' }))).status).toBeLessThan(300);
+    }
+    expect([(await responder()).status, (await pedir('put', `/mensajes/${mensaje}`, { texto: 'Otra cosa' })).status]).toEqual([429, 429]);
+
+    await db.execute('DELETE FROM Anime WHERE id_anime = ?', [anime]);
+    await db.execute('DELETE FROM Usuario WHERE id_usuario = ?', [id]);
+  });
+
   it('cuenta desde la primera petición aunque Redis aún esté conectando', async () => {
     const errores = jest.spyOn(console, 'error').mockImplementation(() => {});
     let limitador;

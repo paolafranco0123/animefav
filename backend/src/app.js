@@ -52,6 +52,7 @@ const listaRoutes = require('./routes/listaRoutes');
 const puntuacionRoutes = require('./routes/puntuacionRoutes');
 const reseniaRoutes = require('./routes/reseniaRoutes');
 const statsRoutes = require('./routes/statsRoutes');
+const foroRoutes = require('./routes/foroRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
 app.use('/api/users', userRoutes);
@@ -61,6 +62,7 @@ app.use('/api/listas', listaRoutes);
 app.use('/api/puntuaciones', puntuacionRoutes);
 app.use('/api/resenias', reseniaRoutes);
 app.use('/api/stats', statsRoutes);
+app.use('/api/foro', foroRoutes);
 app.use('/api/admin', adminRoutes);
 
 app.use((err, req, res, next) => {

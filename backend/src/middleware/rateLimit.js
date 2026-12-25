@@ -57,4 +57,24 @@ const porUsuario = { windowMs: MINUTO, limit: 30, keyGenerator: (req) => String(
 const buscarUsuariosLimiter = createLimiter({ name: 'buscar-usuarios', ...porUsuario });
 const seguirLimiter = createLimiter({ name: 'seguir', ...porUsuario });
 
-module.exports = { createLimiter, apiLimiter, loginLimiter, registerLimiter, guardarAnimeLimiter, buscarUsuariosLimiter, seguirLimiter };
+// Foro. Editar cuenta igual que escribir: si no, serviría para saltarse el límite.
+const crearHiloLimiter = createLimiter({
+  name: 'foro-hilos', ...porUsuario, windowMs: 10 * MINUTO, limit: 3,
+  message: 'Has creado varios hilos seguidos. Espera unos minutos para abrir otro.',
+});
+const mensajeForoLimiter = createLimiter({
+  name: 'foro-mensajes', ...porUsuario, limit: 10,
+  message: 'Vas muy deprisa. Espera un minuto antes de escribir otra vez.',
+});
+
+module.exports = {
+  createLimiter,
+  apiLimiter,
+  loginLimiter,
+  registerLimiter,
+  guardarAnimeLimiter,
+  buscarUsuariosLimiter,
+  seguirLimiter,
+  crearHiloLimiter,
+  mensajeForoLimiter,
+};
