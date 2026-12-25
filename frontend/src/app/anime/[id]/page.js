@@ -52,14 +52,13 @@ export default function AnimeDetailPage() {
   const [reviewText, setReviewText] = useState('');
   const [editingReview, setEditingReview] = useState(false);
 
-  useEffect(() => {
-    if (!loading && !user) router.push('/login');
-  }, [user, loading, router]);
+  // La ficha la ve cualquiera; para puntuar, reseñar o guardar en listas hace falta sesión.
+  const conSesion = (accion) => (user ? accion() : router.push('/login'));
 
 const { data: anime, isLoading, error, refetch } = useQuery({
     queryKey: ['anime', anilistId],
     queryFn: () => getAnime(anilistId),
-    enabled: !!anilistId && !!user
+    enabled: !!anilistId
   });
 
   const { data: listas } = useQuery({
@@ -72,7 +71,7 @@ const { data: anime, isLoading, error, refetch } = useQuery({
   const { data: localAnimeId } = useQuery({
     queryKey: ['local-anime-id', anilistId],
     queryFn: () => animesAPI.getGuardado(anilistId).then(r => r.data.animeId),
-    enabled: !!user && !!anime
+    enabled: !!anime
   });
 
   // Se guarda al puntuarlo, reseñarlo o añadirlo a una lista, no por visitar su ficha
@@ -90,7 +89,7 @@ const { data: miPuntuacion } = useQuery({
     const r = await puntuacionesAPI.getMyRating(localAnimeId);
     return r.data;
   },
-  enabled: !!localAnimeId  // solo cuando ya tenemos el id
+  enabled: !!user && !!localAnimeId  // solo cuando ya tenemos el id
 });
 
 const likeMutation = useMutation({
@@ -124,7 +123,7 @@ const { data: resenasAnime, refetch: refetchResenasAnime } = useQuery({
     const r = await reseniasAPI.getByAnime(localAnimeId);
     return r.data?.reviews || [];
   },
-  enabled: !!localAnimeId,
+  enabled: !loading && !!localAnimeId,
   staleTime: 0
 });  
 
@@ -140,7 +139,7 @@ const { data: miResenia, refetch: refetchResenia } = useQuery({
   rev.id_usuario === user?.id_usuario || rev.id_usuario === user?.id
 ) || null;
   },
-  enabled: !!localAnimeId
+  enabled: !!user && !!localAnimeId
 });
 
 // Cargar puntuación en el estado cuando llegue
@@ -178,8 +177,7 @@ useEffect(() => {
   onError: () => toast.error('Error al guardar puntuación')
 });
 
-  if (loading || !user) return null;
-  if (isLoading) return (
+  if (loading || isLoading) return (
     <div className="min-h-screen bg-gray-950 flex items-center justify-center">
       <Loader2 size={32} className="text-rose-500 animate-spin" />
     </div>
@@ -283,7 +281,7 @@ if (!anime) return (
             {/* Botones */}
             <div className="flex gap-3 flex-wrap">
               <button
-                onClick={() => setAddingTo(true)}
+                onClick={() => conSesion(() => setAddingTo(true))}
                 className="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
               >
                 <Plus size={16} /> Añadir a lista
@@ -336,17 +334,23 @@ if (!anime) return (
           </div>
         </div>
 
+        {!user && (
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6 text-sm text-gray-400">
+            <Link href="/login" className="text-rose-400 hover:text-rose-300">Inicia sesión</Link> para puntuar este anime, escribir una reseña o añadirlo a tus listas.
+          </div>
+        )}
+
         {/* Mi puntuación */}
-        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6">
+        {user && <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6">
           <h2 className="text-white font-bold mb-4">Mi puntuación</h2>
           <StarRating
             value={myRating}
             onChange={(val) => { setMyRating(val); rateMutation.mutate(val); }}
           />
           {myRating === 0 && <p className="text-gray-600 text-xs mt-3">Haz clic en una estrella para puntuar este anime</p>}
-        </div>
+        </div>}
  {/* Mi reseña */}
-<div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6">
+{user && <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6">
   <h2 className="text-white font-bold mb-4">Mi reseña</h2>
   {!editingReview ? (
     <div>
@@ -412,7 +416,7 @@ if (miResenia?.id_resenia) {
       </div>
     </div>
   )}
-</div>
+</div>}
 
 {/* Reseñas de la comunidad */}
 {resenasAnime?.filter(r => r.id_usuario !== user?.id_usuario && r.id_usuario !== user?.id).length > 0 && (
@@ -447,7 +451,7 @@ if (miResenia?.id_resenia) {
                aria-label={`Me gusta (${r.likes})`}
                onClick={(e) => {
   e.stopPropagation();
-  likeMutation.mutate(Number(r.id_resenia));
+  conSesion(() => likeMutation.mutate(Number(r.id_resenia)));
 }}
 
                 className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg transition-all border shrink-0 ${
