@@ -54,6 +54,58 @@ test('crea un hilo, otra persona responde, y cada una edita o elimina solo lo su
   await expect(lectora.page.getByText('Lo he pensado mejor')).toHaveCount(0);
 });
 
+test('se reporta un mensaje y un administrador lo oculta, bloquea a su autor y cierra el hilo', async ({ entrarComo, request, page: visita }) => {
+  const autora = await entrarComo('Molesta');
+  const ofensa = `Texto ofensivo ${autora.username}`;
+  const { url } = await prepararHilo(request, autora, COCINA, { titulo: `Hilo de ${autora.username}`, texto: ofensa });
+
+  const vecina = await entrarComo('Vecina');
+  await vecina.page.goto(url);
+  const mensaje = vecina.page.getByRole('article').filter({ hasText: ofensa });
+  await mensaje.getByRole('button', { name: 'Reportar' }).click();
+  await mensaje.getByLabel('Motivo del reporte').fill('Insulta a otras personas');
+  await mensaje.getByRole('button', { name: 'Enviar reporte' }).click();
+  await expect(mensaje.getByText('Reportado')).toBeVisible();
+  // Una segunda vez, el backend lo rechaza y se explica.
+  await vecina.page.reload();
+  await mensaje.getByRole('button', { name: 'Reportar' }).click();
+  await mensaje.getByLabel('Motivo del reporte').fill('Otra vez lo mismo');
+  await mensaje.getByRole('button', { name: 'Enviar reporte' }).click();
+  await expect(mensaje.getByText('Ya has reportado este mensaje')).toBeVisible();
+  await expect(vecina.page.getByRole('button', { name: /Ocultar|Cerrar hilo/ })).toHaveCount(0);
+
+  const { page } = await entrarComo('Jefa', 'admin');
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Reportes', exact: true }).click();
+  const reporte = page.getByRole('article').filter({ hasText: ofensa });
+  await expect(reporte.getByText('«Insulta a otras personas»')).toBeVisible();
+  await reporte.getByRole('button', { name: 'Bloquear usuario' }).click();
+  await expect(reporte.getByRole('button', { name: 'Desbloquear usuario' })).toBeVisible();
+  await reporte.getByRole('button', { name: 'Cerrar hilo' }).click();
+  await expect(reporte.getByRole('button', { name: 'Reabrir hilo' })).toBeVisible();
+  await reporte.getByRole('button', { name: 'Ocultar mensaje' }).click();
+  await expect(reporte).toHaveCount(0);
+
+  await visita.goto(url);
+  await expect(visita.getByText('Mensaje ocultado por la moderación')).toBeVisible();
+  await expect(visita.getByRole('heading', { name: 'Hilo ocultado por la moderación' })).toBeVisible();
+  await expect(visita.getByText('Este hilo está cerrado y no admite más respuestas.')).toBeVisible();
+  await expect(visita.getByText(autora.username)).toHaveCount(0);
+
+  // La autora sigue usando el resto de la web.
+  await autora.page.goto(`/anime/${COCINA.id}`);
+  await expect(autora.page.getByText('un administrador te ha bloqueado')).toBeVisible();
+  await autora.page.getByRole('button', { name: 'Puntuar con 7', exact: true }).click();
+  await expect(autora.page.getByText('Puntuación guardada')).toBeVisible();
+
+  // Todo se puede deshacer desde el propio hilo.
+  await page.goto(url);
+  await page.getByRole('button', { name: 'Volver a mostrar' }).click();
+  await expect(page.getByRole('article').getByText(ofensa)).toBeVisible();
+  await page.getByRole('button', { name: 'Reabrir hilo' }).click();
+  await expect(page.getByLabel('Tu respuesta')).toBeVisible();
+});
+
 test('el HTML de un mensaje se ve como texto y los enlaces son seguros', async ({ entrarComo, request }) => {
   const autora = await entrarComo('Traviesa');
   const malo = '<script>window.atacada = 1</script><img src=x onerror="window.atacada = 1">';
