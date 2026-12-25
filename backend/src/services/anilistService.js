@@ -19,6 +19,14 @@ class AnilistError extends Error {
   }
 }
 
+// Lo que ha respondido AniList, en una línea corta para los registros.
+function motivo({ response, code, message }) {
+  if (!response) return code || message;
+  const cuerpo = typeof response.data === 'string' ? response.data : JSON.stringify(response.data ?? '');
+  const texto = cuerpo.replace(/<(style|script)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return `${response.status}: ${texto.slice(0, 300)}`;
+}
+
 async function consultar(query, variables) {
   if (!(await pedirTurno())) throw new AnilistError('AniList: límite de peticiones alcanzado', 429);
   try {
@@ -32,7 +40,7 @@ async function consultar(query, variables) {
       await pausar(error.response.headers?.['retry-after']);
       throw new AnilistError('AniList: demasiadas peticiones', 429, error);
     }
-    throw new AnilistError('AniList no disponible', 503, error);
+    throw new AnilistError(`AniList no disponible (${motivo(error)})`, 503, error);
   }
 }
 

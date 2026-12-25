@@ -67,6 +67,18 @@ describe('anilistService', () => {
     expect(await anilist.getAnime(1)).toEqual({ titulo: 'Guardado' });
   });
 
+  it('el error explica qué ha respondido AniList, para verlo en los registros', async () => {
+    const rechazar = (error) => mockPost.mockRejectedValue(Object.assign(new Error('fallo'), error));
+    rechazar({ response: { status: 403, headers: {}, data: { errors: [{ message: 'You have been blocked' }] } } });
+    await expect(anilist.getAnime(1)).rejects.toThrow('AniList no disponible (403: {"errors":[{"message":"You have been blocked"}]})');
+    rechazar({ response: { status: 403, headers: {}, data: `<html><style>a{}</style>\n<h1>Access   denied</h1>${'x'.repeat(5000)}` } });
+    const error = await anilist.getAnime(1).catch((e) => e);
+    expect(error.message).toMatch(/^AniList no disponible \(403: Access denied x+\)$/);
+    expect(error.message.length).toBeLessThan(400);
+    rechazar({ code: 'ECONNABORTED' });
+    await expect(anilist.getAnime(1)).rejects.toThrow('AniList no disponible (ECONNABORTED)');
+  });
+
   it('un anime que no existe da 404, no una caída', async () => {
     fallar(404);
     await expect(anilist.getAnime(1)).rejects.toMatchObject({ status: 404 });
