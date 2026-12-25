@@ -89,6 +89,7 @@ export default function Navbar() {
                 </Link>
                 <button
                   onClick={handleLogout}
+                  aria-label="Cerrar sesión"
                   className="p-2 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-900/10 transition-colors"
                 >
                   <LogOut size={15} />

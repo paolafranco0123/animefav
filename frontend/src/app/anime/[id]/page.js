@@ -16,6 +16,7 @@ function StarRating({ value, onChange }) {
       {[1,2,3,4,5,6,7,8,9,10].map(star => (
         <button
           key={star}
+          aria-label={`Puntuar con ${star}`}
           onClick={() => onChange(star)}
           onMouseEnter={() => setHover(star)}
           onMouseLeave={() => setHover(0)}
@@ -442,6 +443,7 @@ if (miResenia?.id_resenia) {
               </div>
               <button
                type="button"
+               aria-label={`Me gusta (${r.likes})`}
                onClick={(e) => {
   e.stopPropagation();
   likeMutation.mutate(Number(r.id_resenia));
