@@ -9,6 +9,7 @@ datasource db {
 model Usuario {
   idUsuario         Int             @id @default(autoincrement()) @map("id_usuario")
   nombre            String          @db.VarChar(100)
+  username          String?         @unique(map: "username") @db.VarChar(20)
   email             String          @unique(map: "email") @db.VarChar(255)
   password          String          @db.VarChar(255)
   fechaRegistro     DateTime        @default(now()) @map("fecha_registro") @db.Timestamp(0)
@@ -22,8 +23,22 @@ model Usuario {
   recomendaciones   Recomendacion[]
   resenias          Resenia[]
   reseniaLikes      ReseniaLike[]
+  siguiendo         Seguidor[]      @relation("seguidor")
+  seguidores        Seguidor[]      @relation("seguido")
 
   @@map("Usuario")
+}
+
+model Seguidor {
+  idSeguidor Int      @map("id_seguidor")
+  idSeguido  Int      @map("id_seguido")
+  fecha      DateTime @default(now()) @db.Timestamp(0)
+  seguidor   Usuario  @relation("seguidor", fields: [idSeguidor], references: [idUsuario], onDelete: Cascade, onUpdate: NoAction, map: "Seguidor_ibfk_1")
+  seguido    Usuario  @relation("seguido", fields: [idSeguido], references: [idUsuario], onDelete: Cascade, onUpdate: NoAction, map: "Seguidor_ibfk_2")
+
+  @@id([idSeguidor, idSeguido])
+  @@index([idSeguido], map: "id_seguido")
+  @@map("Seguidor")
 }
 
 model Anime {
@@ -70,6 +85,7 @@ model Lista {
   nombre        String       @db.VarChar(100)
   tipo          TipoLista    @default(personalizada)
   color         String       @default("gray") @db.VarChar(20)
+  publica       Boolean      @default(false)
   idUsuario     Int          @map("id_usuario")
   fechaCreacion DateTime     @default(now()) @map("fecha_creacion") @db.Timestamp(0)
   usuario       Usuario      @relation(fields: [idUsuario], references: [idUsuario], onDelete: Cascade, onUpdate: NoAction, map: "Lista_ibfk_1")
