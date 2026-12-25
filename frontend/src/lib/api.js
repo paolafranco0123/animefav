@@ -73,10 +73,6 @@ export const adminAPI = {
    getEstadisticas: () => api.get('/admin/estadisticas'),
 };
 
-export const anilistAPI = {
-  getCalendario: () => api.get('/anilist/calendario')
-};
-
 export const puntuacionesAPI = {
   rate: (animeId, valor) => api.post(`/puntuaciones/animes/${animeId}/rate`, { valor }),
   getMyRating: (animeId) => api.get(`/puntuaciones/animes/${animeId}/my-rating`),
@@ -96,7 +92,6 @@ export const reseniasAPI = {
 
 export const statsAPI = {
   getResumen: () => api.get('/stats'),
-  getGenerosFavoritos: () => api.get('/stats/generos'),
   getTiempo: () => api.get('/stats/tiempo'),
   getPuntuaciones: () => api.get('/stats/puntuaciones')
 };

@@ -20,6 +20,23 @@ const aislar = async (contexto) => {
   await simularAnilist(contexto);
 };
 
+// Guarda los animes en la lista «Watching», con los episodios vistos que se indiquen.
+export const guardarEnWatching = async (request, token, animes, vistos = 0) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  const listas = await (await request.get(`${API}/listas`, { headers })).json();
+  const { id_lista } = listas.find((lista) => lista.nombre === 'Watching');
+  for (const { id, titulo } of animes) {
+    const guardado = await request.post(`${API}/animes/anilist`, { headers, data: { anilistId: id, titulo, imagen: `https://s4.anilist.co/e2e/${id}-xl.jpg` } });
+    const { animeId } = await guardado.json();
+    const alta = await request.post(`${API}/listas/${id_lista}/animes`, { headers, data: { animeId } });
+    expect(alta.status()).toBe(201);
+    if (vistos) {
+      const progreso = await request.patch(`${API}/listas/${id_lista}/animes/${animeId}/progress`, { headers, data: { episodios_vistos: vistos } });
+      expect(progreso.status()).toBe(200);
+    }
+  }
+};
+
 export const test = base.extend({
   context: async ({ context }, usar) => {
     await aislar(context);

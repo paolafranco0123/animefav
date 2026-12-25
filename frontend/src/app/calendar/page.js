@@ -3,7 +3,9 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { anilistAPI } from '@/lib/api';
+import { listasAPI } from '@/lib/api';
+import { getEmisiones } from '@/lib/anilist';
+import AvisoAnilist from '@/components/AvisoAnilist';
 import { useRouter } from 'next/navigation';
 import { Loader2, Clock, Tv } from 'lucide-react';
 
@@ -14,6 +16,17 @@ const diaDe = (iso) =>
 const horaDe = (iso) =>
   new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: ZONA }).format(new Date(iso));
 
+// Los animes de «Watching» que están en emisión, con los episodios que lleva vistos el usuario
+async function pedirCalendario() {
+  const { data: listas } = await listasAPI.getAll();
+  const viendo = listas.find(l => l.nombre === 'Watching');
+  if (!viendo) return [];
+  const { data: animes } = await listasAPI.getAnimes(viendo.id_lista);
+  const vistos = new Map(animes.filter(a => a.anilist_id).map(a => [a.anilist_id, a.episodios_vistos]));
+  const emisiones = await getEmisiones([...vistos.keys()]);
+  return emisiones.map(e => ({ ...e, episodios_vistos: vistos.get(e.anilist_id) }));
+}
+
 export default function CalendarPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -22,15 +35,13 @@ export default function CalendarPage() {
     if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
 
-  const { data, isLoading } = useQuery({
+  const { data: animes = [], isLoading, error, refetch } = useQuery({
     queryKey: ['calendario'],
-    queryFn: () => anilistAPI.getCalendario().then(r => r.data),
+    queryFn: pedirCalendario,
     enabled: !!user
   });
 
   if (loading || !user) return null;
-
-  const animes = data?.data || [];
 
   // Agrupar por día de emisión
   const porDia = DIAS_SEMANA.reduce((acc, dia) => {
@@ -52,6 +63,8 @@ export default function CalendarPage() {
           <div className="flex justify-center py-20">
             <Loader2 size={32} className="text-rose-500 animate-spin" />
           </div>
+        ) : error ? (
+          <AvisoAnilist error={error} onReintentar={refetch} />
         ) : animes.length === 0 ? (
           <div className="text-center py-20">
             <Tv size={48} className="text-gray-700 mx-auto mb-4" />
@@ -85,7 +98,7 @@ export default function CalendarPage() {
                         )}
                         <div className="flex items-center gap-1 text-gray-500 text-xs mb-2">
                           <Tv size={11} />
-                          <span>{anime.episodios_vistos}/{anime.episodios_totales || '?'} eps</span>
+                          <span>{anime.episodios_vistos}/{anime.episodios || '?'} eps</span>
                         </div>
                         {anime.score && (
                           <div className="inline-flex items-center gap-1 bg-yellow-400/10 text-yellow-400 text-xs font-bold px-2 py-0.5 rounded-lg">

@@ -40,21 +40,19 @@ class Stats {
     };
   }
 
-  // Géneros más vistos (basado en animes completados o en progreso)
-  static async getGenerosFavoritos(userId) {
+  // ID de AniList de los animes empezados o completados, uno por cada lista en la que están.
+  // La web los usa para calcular los géneros favoritos con los datos de AniList.
+  static async getAnimesVistos(userId) {
     const query = `
-      SELECT g.nombre, COUNT(*) as total
-      FROM Anime_Genero ag
-      INNER JOIN Genero g ON ag.id_genero = g.id_genero
-      INNER JOIN Lista_Anime la ON ag.id_anime = la.id_anime
+      SELECT a.anilist_id
+      FROM Lista_Anime la
       INNER JOIN Lista l ON la.id_lista = l.id_lista
-      WHERE l.id_usuario = ? AND la.episodios_vistos > 0
-      GROUP BY g.id_genero, g.nombre
-      ORDER BY total DESC
-      LIMIT 5
+      INNER JOIN Anime a ON la.id_anime = a.id_anime
+      WHERE l.id_usuario = ? AND la.episodios_vistos > 0 AND a.anilist_id IS NOT NULL
+      ORDER BY a.anilist_id
     `;
     const [rows] = await db.execute(query, [userId]);
-    return rows;
+    return rows.map((fila) => fila.anilist_id);
   }
 
   // Puntuación media del usuario
@@ -105,14 +103,14 @@ class Stats {
     const [
       animesPorLista,
       tiempoInvertido,
-      generosFavoritos,
+      animesVistos,
       puntuacionMedia,
       distribucionPuntuaciones,
       actividadMensual
     ] = await Promise.all([
       Stats.getAnimesByList(userId),
       Stats.getTiempoInvertido(userId),
-      Stats.getGenerosFavoritos(userId),
+      Stats.getAnimesVistos(userId),
       Stats.getPuntuacionMedia(userId),
       Stats.getDistribucionPuntuaciones(userId),
       Stats.getActividadMensual(userId)
@@ -130,7 +128,7 @@ class Stats {
         total_puntuados: puntuacionMedia.total_puntuados || 0
       },
       animes_por_lista: animesPorLista,
-      generos_favoritos: generosFavoritos,
+      animes_vistos: animesVistos,
       distribucion_puntuaciones: distribucionPuntuaciones,
       actividad_mensual: actividadMensual
     };

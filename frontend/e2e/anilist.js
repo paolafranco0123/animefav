@@ -28,6 +28,10 @@ const ANIMES = [
   anime(2100000001, 'E2E Guardianes del Faro'),
   anime(2100000002, 'E2E Cocina Galáctica', { genres: ['Comedy'], averageScore: 71 }),
   anime(2100000003, 'E2E Tren de Medianoche', { format: 'MOVIE', episodes: 1 }),
+  anime(2100000004, 'E2E Radio Nocturna', {
+    genres: ['Drama'], status: 'RELEASING', episodes: null,
+    nextAiringEpisode: { airingAt: Date.UTC(2027, 0, 3, 14, 16) / 1000, episode: 3 }, // domingo, 15:16 en España
+  }),
 ];
 
 export const ANILIST = 'https://graphql.anilist.co/';

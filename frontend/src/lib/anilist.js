@@ -4,7 +4,7 @@ const DIRECCION = 'https://graphql.anilist.co';
 
 const MINUTO = 60 * 1000;
 const HORA = 60 * MINUTO;
-const DURACION = { BUSQUEDA: 15 * MINUTO, TOP: HORA, TEMPORADA: 30 * MINUTO, DETALLE: 6 * HORA, PERSONAJES: 24 * HORA };
+const DURACION = { BUSQUEDA: 15 * MINUTO, TOP: HORA, TEMPORADA: 30 * MINUTO, EMISION: 30 * MINUTO, DETALLE: 6 * HORA, PERSONAJES: 24 * HORA };
 // Una copia caducada se guarda para usarla solo si AniList no responde.
 const RESPALDO = 7 * 24 * HORA;
 const PREFIJO = 'anilist:';
@@ -155,6 +155,13 @@ const FICHAS = `
     Page(perPage: $perPage) { media(id_in: $ids, type: ANIME) { id episodes genres } }
   }`;
 
+const EMISION = `
+  query ($ids: [Int], $perPage: Int) {
+    Page(perPage: $perPage) {
+      media(id_in: $ids, type: ANIME, status: RELEASING) { ${CAMPOS_RESUMEN} nextAiringEpisode { airingAt episode } }
+    }
+  }`;
+
 const POR_PAGINA = 50; // máximo de AniList
 const enLotes = (ids) =>
   Array.from({ length: Math.ceil(ids.length / POR_PAGINA) }, (_, i) => ids.slice(i * POR_PAGINA, (i + 1) * POR_PAGINA));
@@ -247,6 +254,20 @@ export async function getFichas(ids) {
   return Object.fromEntries(
     Object.keys(copias).map((id) => [id, nuevas[id] ?? copias[id]?.datos]).filter(([, ficha]) => ficha)
   );
+}
+
+// De los animes indicados, los que están en emisión y cuándo sale su próximo episodio.
+export async function getEmisiones(ids) {
+  const emisiones = [];
+  for (const lote of enLotes([...new Set(ids)].sort((a, b) => a - b))) {
+    emisiones.push(...(await conCache(`emision:${lote.join(',')}`, DURACION.EMISION, async () =>
+      (await consultar(EMISION, { ids: lote, perPage: POR_PAGINA })).Page.media.map((media) => ({
+        ...aResumen(media),
+        proximo_episodio: media.nextAiringEpisode?.episode ?? null,
+        proxima_emision: media.nextAiringEpisode ? new Date(media.nextAiringEpisode.airingAt * 1000).toISOString() : null,
+      })))));
+  }
+  return emisiones;
 }
 
 export const getPersonajes = (id) =>

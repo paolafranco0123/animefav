@@ -36,18 +36,6 @@ const getTiempoInvertido = async (req, res) => {
   }
 };
 
-// Obtener géneros favoritos
-const getGenerosFavoritos = async (req, res) => {
-  try {
-    const userId = req.user.id;
-    const data = await Stats.getGenerosFavoritos(userId);
-    res.json(data);
-  } catch (error) {
-    console.error('Error en getGenerosFavoritos:', error);
-    res.status(500).json({ error: 'Error al obtener géneros favoritos' });
-  }
-};
-
 // Obtener distribución de puntuaciones
 const getDistribucionPuntuaciones = async (req, res) => {
   try {
@@ -64,6 +52,5 @@ module.exports = {
   getResumen,
   getAnimesByList,
   getTiempoInvertido,
-  getGenerosFavoritos,
   getDistribucionPuntuaciones
 };

@@ -1,18 +1,10 @@
-import { test, expect } from './apoyo';
+import { test, expect, guardarEnWatching } from './apoyo';
 import { API, COCINA, FARO } from './entorno';
 import { averiarAnilist } from './anilist';
 
 // Guarda los animes en «Watching» y abre esa lista desde la página de listas.
 const abrirLista = async ({ page, token }, request, animes) => {
-  const headers = { Authorization: `Bearer ${token}` };
-  const listas = await (await request.get(`${API}/listas`, { headers })).json();
-  const { id_lista } = listas.find((lista) => lista.nombre === 'Watching');
-  for (const { id, titulo } of animes) {
-    const guardado = await request.post(`${API}/animes/anilist`, { headers, data: { anilistId: id, titulo, imagen: `https://s4.anilist.co/e2e/${id}-xl.jpg` } });
-    const { animeId } = await guardado.json();
-    const alta = await request.post(`${API}/listas/${id_lista}/animes`, { headers, data: { animeId } });
-    expect(alta.status()).toBe(201);
-  }
+  await guardarEnWatching(request, token, animes);
   await page.goto('/lists');
   await page.getByRole('button', { name: /Watching/ }).click();
   await expect(page.getByRole('heading', { name: 'Watching', level: 1 })).toBeVisible();

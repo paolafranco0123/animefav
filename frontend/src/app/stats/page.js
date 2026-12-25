@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { statsAPI, puntuacionesAPI } from '@/lib/api';
+import { getFichas } from '@/lib/anilist';
+import AvisoAnilist from '@/components/AvisoAnilist';
 import { useRouter } from 'next/navigation';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Clock, Tv, Star, TrendingUp, Loader2 } from 'lucide-react';
@@ -23,6 +25,16 @@ const CustomTooltip = ({ active, payload, label }) => {
   return null;
 };
 
+// Los cinco géneros más repetidos entre los animes que ha empezado a ver
+async function pedirGeneros(ids) {
+  const fichas = await getFichas(ids);
+  const totales = {};
+  for (const id of ids) {
+    for (const genero of fichas[id]?.generos || []) totales[genero] = (totales[genero] || 0) + 1;
+  }
+  return Object.entries(totales).map(([nombre, total]) => ({ nombre, total })).sort((a, b) => b.total - a.total).slice(0, 5);
+}
+
 export default function StatsPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -35,6 +47,13 @@ export default function StatsPage() {
     queryKey: ['stats'],
     queryFn: () => statsAPI.getResumen().then(r => r.data),
     enabled: !!user
+  });
+
+  const animesVistos = stats?.animes_vistos || [];
+  const { data: generosFavoritos = [], isLoading: cargandoGeneros, error: errorGeneros, refetch: repetirGeneros } = useQuery({
+    queryKey: ['generos-favoritos', animesVistos],
+    queryFn: () => pedirGeneros(animesVistos),
+    enabled: animesVistos.length > 0
   });
 
   const { data: misRatings } = useQuery({
@@ -53,7 +72,6 @@ export default function StatsPage() {
 
   const resumen = stats?.resumen || {};
   const animesPorLista = stats?.animes_por_lista || [];
-  const generosFavoritos = stats?.generos_favoritos || [];
   const distribucionPuntuaciones = stats?.distribucion_puntuaciones || [];
   const actividadMensual = stats?.actividad_mensual || [];
 
@@ -107,7 +125,11 @@ export default function StatsPage() {
           {/* Géneros favoritos */}
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
             <h2 className="text-white font-bold mb-5">Géneros favoritos</h2>
-            {generosFavoritos.length === 0 ? (
+            {cargandoGeneros ? (
+              <div className="flex justify-center py-12"><Loader2 size={24} className="text-rose-500 animate-spin" /></div>
+            ) : errorGeneros ? (
+              <AvisoAnilist error={errorGeneros} onReintentar={repetirGeneros} />
+            ) : generosFavoritos.length === 0 ? (
               <p className="text-gray-600 text-sm text-center py-8">Sin datos aún</p>
             ) : (
               <div className="flex items-center gap-6">

@@ -9,7 +9,6 @@ router.use(authMiddleware);
 router.get('/', statsController.getResumen);
 router.get('/listas', statsController.getAnimesByList);
 router.get('/tiempo', statsController.getTiempoInvertido);
-router.get('/generos', statsController.getGenerosFavoritos);
 router.get('/puntuaciones', statsController.getDistribucionPuntuaciones);
 
 module.exports = router;
