@@ -1,4 +1,4 @@
-import { test, expect, emailNuevo } from './apoyo';
+import { test, expect, emailNuevo, usernameNuevo } from './apoyo';
 import { CLAVE, CONTROL } from './entorno';
 
 const enviar = (page) => page.locator('button[type="submit"]').click();
@@ -9,6 +9,7 @@ test('registro, verificación por correo, login y logout', async ({ page, reques
   await page.goto('/login');
   await page.getByRole('button', { name: 'Registrarse' }).click();
   await page.locator('input[name="nombre"]').fill('Nueva');
+  await page.locator('input[name="username"]').fill(usernameNuevo());
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(CLAVE);
   await enviar(page);

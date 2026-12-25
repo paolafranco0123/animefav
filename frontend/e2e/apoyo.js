@@ -7,6 +7,8 @@ export { expect };
 let contador = 0;
 export const emailNuevo = (prefijo) => `${prefijo}-${Date.now()}-${process.pid}-${contador++}@e2e.animefav.test`;
 
+export const usernameNuevo = () => `e2e_${Date.now().toString(36)}${process.pid.toString(36)}${contador++}`;
+
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 export const IMAGEN_PNG = PIXEL;
 
@@ -48,7 +50,8 @@ export const test = base.extend({
     const contextos = [];
     await usar(async (nombre, rol = 'user', opciones = {}) => {
       const email = emailNuevo(nombre.toLowerCase());
-      const alta = await request.post(`${CONTROL}/usuarios`, { data: { nombre, email, password: CLAVE, rol } });
+      const username = usernameNuevo();
+      const alta = await request.post(`${CONTROL}/usuarios`, { data: { nombre, username, email, password: CLAVE, rol } });
       expect(alta.status()).toBe(201);
       const acceso = await request.post(`${API}/users/login`, { data: { email, password: CLAVE } });
       expect(acceso.status()).toBe(200);
@@ -61,7 +64,7 @@ export const test = base.extend({
         if (!sessionStorage.getItem('e2e')) localStorage.setItem('token', valor);
         sessionStorage.setItem('e2e', '1');
       }, token);
-      return { page: await contexto.newPage(), nombre, email, token };
+      return { page: await contexto.newPage(), nombre, username, email, token };
     });
     await Promise.all(contextos.map((contexto) => contexto.close()));
   },

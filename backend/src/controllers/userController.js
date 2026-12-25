@@ -2,15 +2,20 @@ const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const { sendVerificationEmail } = require('../services/emailService');
 
+const USERNAME_OCUPADO = 'Ese nombre de usuario ya está en uso';
+
 const register = async (req, res) => {
   try {
-    const { nombre, email, password, fecha_nacimiento } = req.body;
-    await User.deleteExpiredUnverified(email);
+    const { nombre, username, email, password, fecha_nacimiento } = req.body;
+    await User.deleteExpiredUnverified(email, username);
     const existingUser = await User.findByEmail(email);
     if (existingUser) {
       return res.status(400).json({ error: 'El email ya esta registrado' });
     }
-    const { userId, token } = await User.create({ nombre, email, password, fecha_nacimiento });
+    if (await User.existeUsername(username)) {
+      return res.status(400).json({ error: USERNAME_OCUPADO });
+    }
+    const { userId, token } = await User.create({ nombre, username, email, password, fecha_nacimiento });
     try {
       await sendVerificationEmail(email, nombre, token);
     } catch (error) {
@@ -21,6 +26,10 @@ const register = async (req, res) => {
     }
     res.status(201).json({ message: 'Cuenta creada. Revisa tu email para verificarla.' });
   } catch (error) {
+    // Otro registro se ha adelantado entre la comprobación y el alta.
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(400).json({ error: 'El email o el nombre de usuario ya están en uso' });
+    }
     console.error('Error en register:', error);
     res.status(500).json({ error: 'Error al crear usuario' });
   }
@@ -64,6 +73,7 @@ const login = async (req, res) => {
       user: {
         id_usuario: user.id_usuario,
         nombre: user.nombre,
+        username: user.username,
         email: user.email,
         avatar: user.avatar || null,
         rol: user.rol
@@ -116,16 +126,11 @@ const uploadAvatar = async (req, res) => {
 const updateProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { nombre } = req.body;
-    const currentUser = await User.findById(userId);
-    await User.update(userId, {
-      nombre,
-      email: currentUser.email,
-      fecha_nacimiento: currentUser.fecha_nacimiento
-    });
+    await User.updatePerfil(userId, req.body);
     const updatedUser = await User.findById(userId);
     res.json({ message: 'Perfil actualizado', user: updatedUser });
   } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') return res.status(400).json({ error: USERNAME_OCUPADO });
     console.error('Error en updateProfile:', error);
     res.status(500).json({ error: 'Error al actualizar perfil' });
   }

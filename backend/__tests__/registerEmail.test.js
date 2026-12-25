@@ -12,7 +12,7 @@ const { sendVerificationEmail } = require('../src/services/emailService');
 
 const email = `correo_${Date.now()}@animefav.test`;
 const registrar = () =>
-  request(app).post('/api/users/register').send({ nombre: 'Prueba', email, password: 'PasswordSeguro123' });
+  request(app).post('/api/users/register').send({ nombre: 'Prueba', username: `cor_${Date.now()}`, email, password: 'PasswordSeguro123' });
 
 describe('Registro cuando falla el correo', () => {
   let errores;

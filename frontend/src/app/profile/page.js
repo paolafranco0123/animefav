@@ -178,6 +178,7 @@ export default function ProfilePage() {
   const [showAvatarModal, setShowAvatarModal] = useState(false);
 const [editandoNombre, setEditandoNombre] = useState(false);
 const [nuevoNombre, setNuevoNombre] = useState('');
+const [nuevoUsername, setNuevoUsername] = useState('');
   useEffect(() => {
     if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
@@ -210,15 +211,16 @@ const [nuevoNombre, setNuevoNombre] = useState('');
   });
 
   const updateProfileMutation = useMutation({
-  mutationFn: (nombre) => authAPI.updateProfile({ nombre }),
+  // Sin nombre de usuario se guarda solo el nombre
+  mutationFn: () => authAPI.updateProfile({ nombre: nuevoNombre, username: nuevoUsername || undefined }),
   onSuccess: (res) => {
-    toast.success('Nombre actualizado');
-    const updatedUser = { ...user, nombre: res.data.user.nombre };
+    toast.success('Perfil actualizado');
+    const updatedUser = { ...user, nombre: res.data.user.nombre, username: res.data.user.username };
     setUser(updatedUser);
     localStorage.setItem('user', JSON.stringify(updatedUser));
     setEditandoNombre(false);
   },
-  onError: () => toast.error('Error al actualizar el nombre')
+  onError: (error) => toast.error(error.response?.data?.error || 'Error al actualizar el perfil')
 });
   if (loading || !user) return null;
 
@@ -251,43 +253,56 @@ const [nuevoNombre, setNuevoNombre] = useState('');
             </div>
             <div className="flex-1">
              {editandoNombre ? (
-  <div className="flex items-center gap-2">
+  <form
+    onSubmit={e => { e.preventDefault(); updateProfileMutation.mutate(); }}
+    onKeyDown={e => { if (e.key === 'Escape') setEditandoNombre(false); }}
+    className="flex items-center gap-2 flex-wrap mb-2"
+  >
     <input
-  value={nuevoNombre}
-  onChange={e => setNuevoNombre(e.target.value)}
- onKeyDown={e => {
-  if (e.key === 'Enter') updateProfileMutation.mutate(nuevoNombre);
-  if (e.key === 'Escape') setEditandoNombre(false);
-}}
-  className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-rose-500/50"
-  autoFocus
-/>
+      aria-label="Nombre"
+      value={nuevoNombre}
+      onChange={e => setNuevoNombre(e.target.value)}
+      className="min-w-0 bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-rose-500/50"
+      autoFocus
+    />
+    <input
+      aria-label="Nombre de usuario"
+      value={nuevoUsername}
+      onChange={e => setNuevoUsername(e.target.value)}
+      placeholder="nombre_de_usuario"
+      maxLength={20}
+      autoCapitalize="none"
+      spellCheck={false}
+      className="min-w-0 bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-rose-500/50"
+    />
     <button
-      onClick={() => updateProfileMutation.mutate(nuevoNombre)}
+      type="submit"
       disabled={updateProfileMutation.isPending}
       className="bg-rose-600 hover:bg-rose-700 text-white text-xs px-3 py-1.5 rounded-lg transition-colors"
     >
       Guardar
     </button>
     <button
+      type="button"
       onClick={() => setEditandoNombre(false)}
       className="text-gray-500 hover:text-white text-xs px-3 py-1.5 rounded-lg transition-colors"
     >
       Cancelar
     </button>
-  </div>
+  </form>
 ) : (
   <div className="flex items-center gap-2">
     <h1 className="text-2xl font-black text-white">{user.nombre}</h1>
     <button
-      onClick={() => { setNuevoNombre(user.nombre); setEditandoNombre(true); }}
+      onClick={() => { setNuevoNombre(user.nombre); setNuevoUsername(user.username || ''); setEditandoNombre(true); }}
       className="text-gray-600 hover:text-rose-400 transition-colors"
-      title="Editar nombre"
+      title="Editar perfil"
     >
       <Pencil size={14} />
     </button>
   </div>
 )}
+              <p className="text-rose-400 text-sm">{user.username ? `@${user.username}` : 'Elige un nombre de usuario para tener perfil público'}</p>
               <span className="flex items-center gap-1.5 text-gray-500 text-sm mt-1">
                 <Mail size={13} /> {user.email}
               </span>

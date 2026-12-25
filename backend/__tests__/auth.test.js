@@ -11,6 +11,7 @@ const app = require('../src/app');
 const db = require('../src/config/database');
 
 const testEmail = `test_${Date.now()}@animefav.test`;
+const testUsername = `test_${Date.now()}`;
 const testPassword = 'PasswordSeguro123';
 
 describe('Auth endpoints', () => {
@@ -31,6 +32,7 @@ describe('Auth endpoints', () => {
   test('POST /register registra un usuario nuevo correctamente', async () => {
     const res = await request(app).post('/api/users/register').send({
       nombre: 'Usuario Test',
+      username: testUsername,
       email: testEmail,
       password: testPassword,
     });
@@ -42,6 +44,7 @@ describe('Auth endpoints', () => {
   test('POST /register debe fallar si el email ya esta en uso', async () => {
     const res = await request(app).post('/api/users/register').send({
       nombre: 'Otro Usuario',
+      username: `otro_${Date.now()}`,
       email: testEmail,
       password: testPassword,
     });

@@ -12,7 +12,7 @@ export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
 const [loading, setLoading] = useState(false);
 const [registroExitoso, setRegistroExitoso] = useState(false);  // ← aquí
-const [form, setForm] = useState({ nombre: '', email: '', password: '', fecha_nacimiento: '' });
+const [form, setForm] = useState({ nombre: '', username: '', email: '', password: '', fecha_nacimiento: '' });
   const { login, register } = useAuth();
   const router = useRouter();
 
@@ -135,6 +135,27 @@ const [form, setForm] = useState({ nombre: '', email: '', password: '', fecha_na
                     placeholder="Tu nombre"
                     className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-rose-500 transition-colors"
                   />
+                </div>
+              )}
+
+              {!isLogin && (
+                <div>
+                  <label htmlFor="username" className="block text-sm text-gray-400 mb-1">Nombre de usuario</label>
+                  <input
+                    id="username"
+                    type="text"
+                    name="username"
+                    value={form.username}
+                    onChange={handleChange}
+                    required
+                    minLength={3}
+                    maxLength={20}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="tu_usuario"
+                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-rose-500 transition-colors"
+                  />
+                  <p className="text-gray-600 text-xs mt-1">Letras sin tilde, números o _. Será la dirección de tu perfil y lo verán los demás.</p>
                 </div>
               )}
 

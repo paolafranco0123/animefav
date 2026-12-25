@@ -10,15 +10,16 @@ const app = require('../src/app');
 const db = require('../src/config/database');
 
 const email = `caducidad_${Date.now()}@animefav.test`;
-const registrar = () =>
-  request(app).post('/api/users/register').send({ nombre: 'Prueba', email, password: 'Segura123' });
+const username = `cad_${Date.now()}`;
+const registrar = (cambios) =>
+  request(app).post('/api/users/register').send({ nombre: 'Prueba', username, email, password: 'Segura123', ...cambios });
 const leer = async () => (await db.execute('SELECT * FROM Usuario WHERE email = ?', [email]))[0];
 const envejecer = (horas) =>
   db.execute('UPDATE Usuario SET fecha_registro = NOW() - INTERVAL ? HOUR WHERE email = ?', [horas, email]);
 const verificar = (token) => request(app).get(`/api/users/verify/${token}`);
 
 describe('Caducidad del enlace de verificación', () => {
-  beforeEach(registrar);
+  beforeEach(() => registrar());
   afterEach(() => db.execute('DELETE FROM Usuario WHERE email = ?', [email]));
   afterAll(() => db.end());
 
@@ -40,6 +41,14 @@ describe('Caducidad del enlace de verificación', () => {
     const cuentas = await leer();
     expect(cuentas).toHaveLength(1);
     expect(cuentas[0].token_verificacion).not.toBe(anterior.token_verificacion);
+  });
+
+  it('un registro caducado también libera su nombre de usuario', async () => {
+    const otro = `otro_${email}`;
+    expect((await registrar({ email: otro })).status).toBe(400);
+    await envejecer(25);
+    expect((await registrar({ email: otro })).status).toBe(201);
+    await db.execute('DELETE FROM Usuario WHERE email = ?', [otro]);
   });
 
   it('no sustituye una cuenta con el enlace todavía válido', async () => {

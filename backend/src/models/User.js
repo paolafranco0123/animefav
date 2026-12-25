@@ -11,12 +11,12 @@ const HORAS_VERIFICACION = 24;
 class User {
 
   static async create(userData) {
-  const { nombre, email, password, fecha_nacimiento } = userData;
+  const { nombre, username, email, password, fecha_nacimiento } = userData;
   const hashedPassword = await bcrypt.hash(password, 10);
   const token = crypto.randomBytes(32).toString('hex');
   
-  const query = `INSERT INTO Usuario (nombre, email, password, fecha_nacimiento, token_verificacion) VALUES (?, ?, ?, ?, ?)`;
-  const [result] = await db.execute(query, [nombre, email, hashedPassword, fecha_nacimiento || null, token]);
+  const query = `INSERT INTO Usuario (nombre, username, email, password, fecha_nacimiento, token_verificacion) VALUES (?, ?, ?, ?, ?, ?)`;
+  const [result] = await db.execute(query, [nombre, username, email, hashedPassword, fecha_nacimiento || null, token]);
   const userId = result.insertId;
   const Lista = require('./Lista');
   await Lista.createDefaultLists(userId);
@@ -32,12 +32,12 @@ static async verifyEmail(token) {
   return result.affectedRows;
 }
 
-// Libera el email de un registro que nunca se verificó y cuyo enlace ya ha caducado.
-static async deleteExpiredUnverified(email) {
+// Libera el email y el nombre de usuario de los registros sin verificar cuyo enlace ya ha caducado.
+static async deleteExpiredUnverified(email, username) {
   await db.execute(
-    `DELETE FROM Usuario WHERE email = ? AND email_verificado = FALSE AND token_verificacion IS NOT NULL
+    `DELETE FROM Usuario WHERE (email = ? OR username = ?) AND email_verificado = FALSE AND token_verificacion IS NOT NULL
      AND fecha_registro <= NOW() - INTERVAL ${HORAS_VERIFICACION} HOUR`,
-    [email]
+    [email, username]
   );
 }
 
@@ -47,22 +47,27 @@ static async deleteExpiredUnverified(email) {
     return rows[0];
   }
 
+static async existeUsername(username) {
+  const [rows] = await db.execute('SELECT id_usuario FROM Usuario WHERE username = ?', [username]);
+  return rows.length > 0;
+}
+
 static async findById(id) {
   const query = `
-    SELECT id_usuario, nombre, email, fecha_registro, fecha_nacimiento, avatar, rol
+    SELECT id_usuario, nombre, username, email, fecha_registro, fecha_nacimiento, avatar, rol
     FROM Usuario WHERE id_usuario = ?
   `;
   const [rows] = await db.execute(query, [id]);
   return rows[0];
 }
 
-  static async update(id, userData) {
-    const { nombre, email, fecha_nacimiento } = userData;
+  // Cambia solo los campos recibidos.
+  static async updatePerfil(id, { nombre = null, username = null }) {
     const query = `
-      UPDATE Usuario SET nombre = ?, email = ?, fecha_nacimiento = ?
+      UPDATE Usuario SET nombre = COALESCE(?, nombre), username = COALESCE(?, username)
       WHERE id_usuario = ?
     `;
-    const [result] = await db.execute(query, [nombre, email, fecha_nacimiento, id]);
+    const [result] = await db.execute(query, [nombre, username, id]);
     return result.affectedRows;
   }
 
