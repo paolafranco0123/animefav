@@ -333,7 +333,7 @@ const [nuevoNombre, setNuevoNombre] = useState('');
             <h2 className="text-white font-bold text-sm mb-4">Mis puntuaciones ({misRatings.length})</h2>
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
               {misRatings.map(r => (
-                <Link key={r.id_puntuacion} href={`/anime/${r.id_anime}`}>
+                <Link key={r.id_puntuacion} href={`/anime/${r.anilist_id}`}>
                   <div className="bg-gray-800 rounded-xl overflow-hidden border border-gray-700 hover:border-rose-500/30 transition-all">
                     <div className="relative aspect-[2/3] overflow-hidden">
                       <img src={r.imagen_portada} alt={r.titulo} className="w-full h-full object-cover" />
