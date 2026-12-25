@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI } from '@/lib/api';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { Plus, Trash2, Edit2, Check, X, Loader2, Eye, CheckCircle, Clock, PauseCircle, XCircle, BookmarkPlus, ChevronLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -160,7 +161,7 @@ function ListsContent() {
               {animesEnLista.map(anime => {
                 const pct = anime.num_episodios > 0 ? Math.round((anime.episodios_vistos / anime.num_episodios) * 100) : 0;
                 return (
-                  <div key={anime.id_anime} className="group bg-gray-900 rounded-xl overflow-hidden border border-gray-800 hover:border-gray-700 transition-all">
+                  <div key={anime.id_anime} className="group relative bg-gray-900 rounded-xl overflow-hidden border border-gray-800 hover:border-gray-700 transition-all">
                     {/* Portada */}
                     <div className="relative aspect-[2/3] overflow-hidden">
                       <img src={anime.imagen_portada} alt={anime.titulo} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -171,7 +172,8 @@ function ListsContent() {
                       {/* Botón eliminar */}
                       <button
                         onClick={() => removeAnimeMutation.mutate({ listaId: activeList, animeId: anime.id_anime })}
-                        className="absolute top-2 right-2 bg-gray-950/70 hover:bg-rose-600 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
+                        aria-label={`Quitar ${anime.titulo} de la lista`}
+                        className="absolute z-10 top-2 right-2 bg-gray-950/70 hover:bg-rose-600 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
                       >
                         <Trash2 size={12} />
                       </button>
@@ -179,8 +181,18 @@ function ListsContent() {
 
                     {/* Info */}
                     <div className="p-3">
-                      <h3 className="text-white text-xs font-semibold line-clamp-2 leading-tight mb-2">{anime.titulo}</h3>
-                      <div className="flex items-center justify-between gap-1">
+                      {/* El enlace se extiende a toda la tarjeta; los controles van por encima (z-10) */}
+                      <h3 className="text-white text-xs font-semibold line-clamp-2 leading-tight mb-2">
+                        {anime.anilist_id ? (
+                          <Link
+                            href={`/anime/${anime.anilist_id}`}
+                            className="hover:text-rose-400 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-rose-500"
+                          >
+                            {anime.titulo}
+                          </Link>
+                        ) : anime.titulo}
+                      </h3>
+                      <div className="relative z-10 flex items-center justify-between gap-1">
                         <span className="text-gray-600 text-xs">{pct}%</span>
                         {listaActiva?.nombre === 'Completed' ? (
                           <span className="text-green-400 text-xs font-semibold">✓ {anime.num_episodios || anime.episodios_vistos} eps</span>
@@ -188,6 +200,7 @@ function ListsContent() {
                           <div className="flex items-center gap-1">
                             <input
                               type="number"
+                              aria-label={`Episodios vistos de ${anime.titulo}`}
                               min={0}
                               max={anime.num_episodios || 9999}
                               value={anime.episodios_vistos}

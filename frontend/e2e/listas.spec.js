@@ -1,0 +1,76 @@
+import { test, expect } from './apoyo';
+import { API, COCINA, FARO } from './entorno';
+
+// Guarda los animes en «Watching» y abre esa lista desde la página de listas.
+const abrirLista = async ({ page, token }, request, animes) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  const listas = await (await request.get(`${API}/listas`, { headers })).json();
+  const { id_lista } = listas.find((lista) => lista.nombre === 'Watching');
+  for (const { id } of animes) {
+    const alta = await request.post(`${API}/listas/${id_lista}/animes`, { headers, data: { anilistId: id } });
+    expect(alta.status()).toBe(201);
+  }
+  await page.goto('/lists');
+  await page.getByRole('button', { name: /Watching/ }).click();
+  await expect(page.getByRole('heading', { name: 'Watching', level: 1 })).toBeVisible();
+};
+
+test('abre la ficha de un anime desde una lista', async ({ entrarComo, request }) => {
+  const usuaria = await entrarComo('Coleccionista');
+  const { page } = usuaria;
+  await abrirLista(usuaria, request, [FARO]);
+
+  // Un enlace de verdad: así funcionan el teclado y «abrir en otra pestaña».
+  await expect(page.getByRole('link', { name: FARO.titulo })).toHaveAttribute('href', `/anime/${FARO.id}`);
+
+  // Se pulsa la portada, no solo el título.
+  const portada = await page.getByAltText(FARO.titulo).boundingBox();
+  await page.mouse.click(portada.x + portada.width / 2, portada.y + portada.height / 2);
+
+  await expect(page).toHaveURL(`/anime/${FARO.id}`);
+  await expect(page.getByRole('heading', { name: FARO.titulo, level: 1 })).toBeVisible();
+  await expect(page.getByText(`Sinopsis de ${FARO.titulo}.`)).toBeVisible();
+});
+
+test('abre la ficha con el teclado', async ({ entrarComo, request }) => {
+  const usuaria = await entrarComo('Teclista');
+  await abrirLista(usuaria, request, [FARO]);
+  await usuaria.page.getByRole('link', { name: FARO.titulo }).press('Enter');
+  await expect(usuaria.page).toHaveURL(`/anime/${FARO.id}`);
+});
+
+test('los controles de la lista siguen funcionando sin abrir la ficha', async ({ entrarComo, request }) => {
+  const usuaria = await entrarComo('Ordenada');
+  const { page } = usuaria;
+  await abrirLista(usuaria, request, [FARO]);
+
+  const episodios = page.getByLabel(`Episodios vistos de ${FARO.titulo}`);
+  await episodios.click();
+  const guardado = page.waitForResponse((r) => r.url().endsWith('/progress') && r.ok());
+  await episodios.fill('6');
+  await guardado;
+  await expect(page.getByText('50%')).toBeVisible();
+  await expect(page).toHaveURL('/lists');
+
+  await page.getByRole('button', { name: `Quitar ${FARO.titulo} de la lista` }).click();
+  await expect(page.getByText('Esta lista está vacía')).toBeVisible();
+  await expect(page).toHaveURL('/lists');
+});
+
+test('muestra sin enlace un anime que no tiene ID de AniList', async ({ entrarComo, request }) => {
+  const usuaria = await entrarComo('Veterana');
+  const { page } = usuaria;
+  await page.route('**/api/listas/*/animes', async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const animes = await respuesta.json();
+    await ruta.fulfill({
+      response: respuesta,
+      json: animes.map((a) => (a.anilist_id === COCINA.id ? { ...a, anilist_id: null } : a)),
+    });
+  });
+  await abrirLista(usuaria, request, [FARO, COCINA]);
+
+  await expect(page.getByRole('heading', { name: COCINA.titulo })).toBeVisible();
+  await expect(page.getByRole('link', { name: COCINA.titulo })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: FARO.titulo })).toBeVisible();
+});
