@@ -14,11 +14,11 @@ Soy aficionada al anime y siempre he usado MyAnimeList para llevar el seguimient
 | Tailwind CSS | Estilos | Permite diseñar rápido sin escribir CSS desde cero |
 | Node.js + Express | Backend/API REST | Ligero, rápido y perfecto para APIs. JavaScript en ambos lados del stack |
 | MySQL 8 | Base de datos | Relacional, bien documentada y la más usada en el ciclo |
-| Redis | Caché | Reduce llamadas repetidas a la API de AniList y mejora el rendimiento |
+| Redis | Límite de peticiones | Cuenta las peticiones por IP y comparte el contador entre instancias del backend |
 | JWT | Autenticación | Estándar seguro para APIs REST sin necesidad de sesiones en servidor |
 | Docker + Docker Compose | Infraestructura | Garantiza que el proyecto funciona igual en cualquier máquina |
 | Cloudinary + Multer | Almacenamiento de imágenes | Subida y almacenamiento de avatares en la nube con URL pública persistente |
-| AniList API | Datos de anime | API GraphQL oficial y gratuita, sin necesidad de scraping |
+| AniList API | Datos de anime | API GraphQL oficial y gratuita. La consulta el navegador, sin pasar por el backend |
 | Jest + Supertest | Testing | Framework de testing estándar para Node.js |
 
 ## ✨ Funcionalidades
@@ -114,7 +114,7 @@ cd ..
 bash scripts/test-e2e.sh
 ```
 
-Playwright prueba en un navegador el registro, el login y el logout, la búsqueda, el detalle, las reseñas y puntuaciones, el avatar y el acceso al panel de admin. El script levanta un backend aparte contra `animefav_test`, con AniList, Cloudinary y el correo simulados, y lo borra al terminar. No lo ejecutes a la vez que `test-docker.sh`, porque comparten base de datos.
+Playwright prueba en un navegador el registro, el login y el logout, la búsqueda, el detalle, las reseñas y puntuaciones, el avatar, el calendario, las estadísticas, el acceso al panel de admin y qué se ve cuando AniList falla. El script levanta un backend aparte contra `animefav_test`, con AniList, Cloudinary y el correo simulados, y lo borra al terminar. No lo ejecutes a la vez que `test-docker.sh`, porque comparten base de datos.
 
 Los tests cubren:
 - Validación de datos en registro y login
@@ -131,7 +131,7 @@ animefav/
 │   │   ├── models/           # Acceso a base de datos
 │   │   ├── routes/           # Definición de rutas
 │   │   ├── middleware/        # Auth JWT, control de roles y optionalAuth
-│   │   ├── services/         # Lógica de negocio (AniList, email)
+│   │   ├── services/         # Envío de correos
 │   │   └── config/           # Conexiones a BD, Redis y Cloudinary
 │   ├── __tests__/            # Tests con Jest y Supertest
 │   └── server.js             # Punto de entrada
@@ -140,7 +140,7 @@ animefav/
 │       ├── app/              # Páginas (enrutamiento por carpetas)
 │       ├── components/       # Navbar y componentes reutilizables
 │       ├── context/          # AuthContext (estado global de usuario)
-│       └── lib/              # Cliente API (axios)
+│       └── lib/              # Cliente de la API (axios) y módulo de AniList
 ├── database/
 │   └── schema.sql            # Estructura de la base de datos
 ├── docker-compose.yml        # Orquestación de servicios
@@ -154,7 +154,7 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 | Tabla | Descripción |
 |---|---|
 | Usuario | Datos de usuario con roles (user/admin), avatar y verificación de email |
-| Anime | Animes importados desde AniList |
+| Anime | Lo mínimo de cada anime usado en la web: ID de AniList, título y portada |
 | Lista | Listas de cada usuario (predeterminadas y personalizadas con color) |
 | Lista_Anime | Relación entre listas y animes con seguimiento de episodios vistos |
 | Puntuacion | Puntuaciones (1-10) de usuarios sobre animes |
@@ -174,7 +174,11 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 
 ## 🚀 Decisiones técnicas
 
-**¿Por qué Redis?** La API de AniList permite 30 peticiones por minuto (usamos 25 como máximo). Sin caché, cada vez que un usuario visita un anime se haría una llamada a AniList. Con Redis cacheo los detalles de cada anime durante 6 horas, reduciendo el tiempo de respuesta de ~500ms a <10ms en accesos repetidos y eliminando los errores por rate limiting.
+**¿Por qué Redis?** Guarda los contadores que limitan las peticiones por IP, por ejemplo los intentos fallidos de login. Al estar fuera del backend, sobreviven a sus reinicios y los comparten todas sus instancias.
+
+**¿Por qué el navegador consulta AniList directamente?** Al desplegar, AniList rechazaba con un 403 las peticiones que salían de los servidores de Render. Ahora las hace el navegador de cada visitante, así que el límite de 30 por minuto es de cada uno. Todas pasan por `frontend/src/lib/anilist.js`, que guarda las respuestas en el navegador (6 horas para una ficha) y, si AniList falla, usa la última copia o muestra un aviso.
+
+**¿Qué guarda el backend de cada anime?** Solo el ID de AniList, el título y la portada, y solo cuando alguien lo puntúa, lo reseña o lo añade a una lista. Como esos datos llegan del navegador, no se fía de ellos: exige sesión, valida el ID, acepta portadas solo de AniList y nunca cambia un anime ya guardado.
 
 **¿Por qué Docker?** Garantiza que el proyecto funciona igual en cualquier máquina. Con un solo `docker-compose up --build` se levantan MySQL, Redis y el backend correctamente configurados y conectados entre sí.
 
@@ -199,7 +203,7 @@ Durante el desarrollo me desesperé porque cambiaba código del backend y al rei
 Al recargar la página el avatar desaparecía y el botón de admin no aparecía aunque el usuario fuera admin. El problema era que al iniciar la app leía los datos del usuario de localStorage, que solo tenía nombre y email del momento del login pero no el avatar ni el rol. Lo resolví haciendo que al iniciar la app siempre llame al backend para obtener el perfil completo y actualizar el estado global.
 
 **Errores de clave foránea al puntuar animes**
-Al intentar puntuar un anime que nunca había abierto antes, el backend fallaba porque intentaba guardar la puntuación con un `id_anime` que no existía en mi base de datos local. Diseñé un sistema de importación automática: antes de cualquier operación, el sistema comprueba si el anime existe en la BD local y si no lo importa automáticamente desde AniList de forma idempotente.
+Al intentar puntuar un anime que nunca había abierto antes, el backend fallaba porque intentaba guardar la puntuación con un `id_anime` que no existía en mi base de datos local. Lo resolví guardando el anime justo antes de cada operación que lo necesita: si ya existe se usa el que hay, y si no se crea, sin duplicados aunque lleguen dos peticiones a la vez.
 
 **Conflictos al sincronizar con el repositorio del instituto**
 Después de semanas desarrollando por mi cuenta, al intentar sincronizar mi fork con el repo del instituto aparecieron más de 15 archivos en conflicto al mismo tiempo. Tuve que aprender a trabajar con múltiples remotos y a resolver cada conflicto manualmente.

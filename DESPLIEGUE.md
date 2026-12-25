@@ -26,6 +26,7 @@
 ## Cómo funciona
 
 - **Migraciones:** `backend/produccion.js` aplica las pendientes antes de abrir el servidor. Si fallan, no arranca. La base de datos se crea sola la primera vez.
+- **AniList:** lo consulta el navegador de cada visitante, porque AniList bloquea los servidores de Render. El backend no lo llama nunca.
 - **CORS:** solo se admite `FRONTEND_URL`. Las direcciones de vista previa de Vercel no pueden usar la API.
 - **Despliegues:** Render publica cada push a `main` que cambie el backend, si pasan los tests de GitHub Actions.
 - **Proxies:** `TRUST_PROXY` debe coincidir con los proxies que hay delante. El registro de Render lo indica tras la primera visita: `✅ Proxies detectados: 3` o `⚠️` con el número correcto.
@@ -33,5 +34,5 @@
 ## Límites del plan gratuito
 
 - Render apaga el backend tras 15 minutos sin visitas; la siguiente tarda alrededor de un minuto.
-- Redis no guarda nada en disco: al reiniciarse se pierden la caché y los contadores, no los datos de los usuarios.
+- Redis no guarda nada en disco: al reiniciarse se pierden los contadores de los límites de peticiones, no los datos de los usuarios.
 - TiDB no aplica por defecto la restricción `CHECK` de las puntuaciones (1-10); la valida la API.
