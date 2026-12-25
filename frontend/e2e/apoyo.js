@@ -48,10 +48,10 @@ export const test = base.extend({
   // Crea un usuario ya verificado y devuelve una página con su sesión iniciada.
   entrarComo: async ({ browser, request }, usar) => {
     const contextos = [];
-    await usar(async (nombre, rol = 'user', opciones = {}) => {
+    await usar(async (nombre, rol = 'user', { minutosDesdeRegistro, ...opciones } = {}) => {
       const email = emailNuevo(nombre.toLowerCase());
       const username = usernameNuevo();
-      const alta = await request.post(`${CONTROL}/usuarios`, { data: { nombre, username, email, password: CLAVE, rol } });
+      const alta = await request.post(`${CONTROL}/usuarios`, { data: { nombre, username, email, password: CLAVE, rol, minutosDesdeRegistro } });
       expect(alta.status()).toBe(201);
       const acceso = await request.post(`${API}/users/login`, { data: { email, password: CLAVE } });
       expect(acceso.status()).toBe(200);
