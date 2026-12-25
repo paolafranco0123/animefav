@@ -1,0 +1,53 @@
+# Backend de los tests de extremo a extremo. Se usa junto a docker-compose.yml
+# desde scripts/test-e2e.sh. No recibe credenciales reales: ni Cloudinary, ni correo, ni JWT.
+services:
+  redis-e2e:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks:
+      - animefav_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  backend-e2e:
+    build:
+      context: ./backend
+    ports:
+      - "127.0.0.1:3002:3002" # API
+      - "127.0.0.1:3003:3003" # control de los tests
+    environment:
+      NODE_ENV: test
+      PORT: 3002
+      E2E_CONTROL_PORT: 3003
+      FRONTEND_URL: http://localhost:3100
+      DB_HOST: db
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_NAME: animefav_test
+      DATABASE_URL: mysql://${DB_USER}:${DB_PASS}@db:3306/animefav_test
+      REDIS_HOST: redis-e2e
+      REDIS_PORT: 6379
+      JWT_SECRET: secreto_solo_para_los_tests_e2e_no_usar_en_produccion
+      CLOUDINARY_CLOUD_NAME: animefav-e2e
+      CLOUDINARY_API_KEY: simulada
+      CLOUDINARY_API_SECRET: simulada
+      MAIL_HOST: simulado
+      MAIL_PORT: 2525
+      MAIL_USER: simulado
+      MAIL_PASS: simulado
+    entrypoint: ["/bin/sh", "-c", "npx prisma migrate deploy && exec node e2e/servidor.js"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis-e2e:
+        condition: service_healthy
+    networks:
+      - animefav_network
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3003/salud"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
