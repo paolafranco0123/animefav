@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { statsAPI, puntuacionesAPI, authAPI } from '@/lib/api';
 import { getPersonajes } from '@/lib/anilist';
 import AvisoAnilist from '@/components/AvisoAnilist';
+import { FilaUsuario } from '@/components/Usuario';
 import { useRouter } from 'next/navigation';
 import { Clock, Tv, Star, TrendingUp, Loader2, User, Mail, Pencil, X } from 'lucide-react';
 import Link from 'next/link';
@@ -171,6 +172,25 @@ function AvatarModal({ onClose, onSelect }) {
 );
 }
 
+// A quién sigo o quién me sigue. Solo lo ve el propio usuario.
+function Seguimiento({ clave, titulo, vacio, pedir }) {
+  const { data: usuarios, error } = useQuery({ queryKey: [clave], queryFn: () => pedir().then(r => r.data), staleTime: 0 });
+  return (
+    <section aria-labelledby={clave} className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+      <h2 id={clave} className="text-white font-bold text-sm mb-4">{titulo}{usuarios && ` (${usuarios.length})`}</h2>
+      {error ? (
+        <p className="text-gray-500 text-sm">No se ha podido cargar</p>
+      ) : usuarios?.length === 0 ? (
+        <p className="text-gray-600 text-sm">{vacio}</p>
+      ) : (
+        <div className="space-y-2 max-h-72 overflow-y-auto">
+          {usuarios?.map(usuario => <FilaUsuario key={usuario.username} usuario={usuario} />)}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function ProfilePage() {
   const { user, setUser, loading, logout } = useAuth();
   const router = useRouter();
@@ -302,7 +322,14 @@ const [nuevoUsername, setNuevoUsername] = useState('');
     </button>
   </div>
 )}
-              <p className="text-rose-400 text-sm">{user.username ? `@${user.username}` : 'Elige un nombre de usuario para tener perfil público'}</p>
+              {user.username ? (
+                <p className="text-sm flex flex-wrap gap-x-3">
+                  <span className="text-rose-400">@{user.username}</span>
+                  <Link href={`/u/${user.username}`} className="text-gray-500 hover:text-white underline underline-offset-2">Ver mi perfil público</Link>
+                </p>
+              ) : (
+                <p className="text-rose-400 text-sm">Elige un nombre de usuario para tener perfil público</p>
+              )}
               <span className="flex items-center gap-1.5 text-gray-500 text-sm mt-1">
                 <Mail size={13} /> {user.email}
               </span>
@@ -335,6 +362,11 @@ const [nuevoUsername, setNuevoUsername] = useState('');
             ))}
           </div>
         )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          <Seguimiento clave="siguiendo" titulo="Siguiendo" vacio="Aún no sigues a nadie" pedir={authAPI.getSiguiendo} />
+          <Seguimiento clave="seguidores" titulo="Seguidores" vacio="Aún no te sigue nadie" pedir={authAPI.getSeguidores} />
+        </div>
 
         {misRatings?.length > 0 && (
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">

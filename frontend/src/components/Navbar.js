@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { Search, List, BarChart2, Calendar, User, LogOut, Menu, X, Home, Shield} from 'lucide-react';
+import { Search, List, BarChart2, Calendar, User, LogOut, Menu, X, Home, Shield, Users } from 'lucide-react';
 
 const NAV_LINKS = [
   { href: '/',         label: 'Inicio',     icon: Home },
@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { href: '/lists',    label: 'Listas',     icon: List },
   { href: '/stats',    label: 'Stats',      icon: BarChart2 },
   { href: '/calendar', label: 'Calendario', icon: Calendar },
+  { href: '/usuarios', label: 'Usuarios',   icon: Users },
 ];
 
 export default function Navbar() {

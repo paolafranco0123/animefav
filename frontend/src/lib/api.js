@@ -37,6 +37,8 @@ export const authAPI = {
   headers: { 'Content-Type': 'multipart/form-data' }
 }),
 updateProfile: (data) => api.put('/users/profile', data),
+  getSiguiendo: () => api.get('/users/siguiendo'),
+  getSeguidores: () => api.get('/users/seguidores'),
 };
 
 // El backend solo guarda lo mínimo de cada anime; el resto se pide siempre a AniList.
@@ -44,6 +46,16 @@ export const animesAPI = {
   getGuardado: (anilistId) => api.get(`/animes/anilist/${anilistId}`),
   guardar: ({ anilist_id, titulo, imagen_grande }) =>
     api.post('/animes/anilist', { anilistId: anilist_id, titulo: titulo.slice(0, 255), imagen: imagen_grande || null })
+};
+
+// Lo que se puede ver de los demás. Qué es público lo decide el backend.
+const rutaPerfil = (username) => `/perfiles/${encodeURIComponent(username)}`;
+export const perfilesAPI = {
+  buscar: (query) => api.get('/perfiles', { params: { query } }),
+  get: (username) => api.get(rutaPerfil(username)),
+  getLista: (username, id) => api.get(`${rutaPerfil(username)}/listas/${encodeURIComponent(id)}`),
+  seguir: (username) => api.post(`${rutaPerfil(username)}/seguir`),
+  dejarDeSeguir: (username) => api.delete(`${rutaPerfil(username)}/seguir`)
 };
 
 export const listasAPI = {
