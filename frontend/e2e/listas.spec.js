@@ -74,3 +74,22 @@ test('muestra sin enlace un anime que no tiene ID de AniList', async ({ entrarCo
   await expect(page.getByRole('link', { name: COCINA.titulo })).toHaveCount(0);
   await expect(page.getByRole('link', { name: FARO.titulo })).toBeVisible();
 });
+
+test('en el móvil se ven los botones de quitar, editar y eliminar', async ({ entrarComo, request }) => {
+  const movil = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+  const usuaria = await entrarComo('Viajera', 'user', movil);
+  const { page, token } = usuaria;
+  const alta = await request.post(`${API}/listas`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { nombre: 'Favoritos', color: 'rose' },
+  });
+  expect(alta.status()).toBe(201);
+
+  // Playwright da por visible un elemento con opacidad 0: hay que mirar el estilo.
+  await page.goto('/lists');
+  for (const accion of ['Editar', 'Eliminar']) {
+    await expect(page.getByRole('button', { name: `${accion} la lista Favoritos` }).locator('..')).toHaveCSS('opacity', '1');
+  }
+  await abrirLista(usuaria, request, [FARO]);
+  await expect(page.getByRole('button', { name: `Quitar ${FARO.titulo} de la lista` })).toHaveCSS('opacity', '1');
+});

@@ -173,7 +173,7 @@ function ListsContent() {
                       <button
                         onClick={() => removeAnimeMutation.mutate({ listaId: activeList, animeId: anime.id_anime })}
                         aria-label={`Quitar ${anime.titulo} de la lista`}
-                        className="absolute z-10 top-2 right-2 bg-gray-950/70 hover:bg-rose-600 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
+                        className="absolute z-10 top-2 right-2 bg-gray-950/70 hover:bg-rose-600 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
                       >
                         <Trash2 size={12} />
                       </button>
@@ -367,9 +367,9 @@ function ListsContent() {
                               <p className="text-gray-600 text-xs mt-0.5">{lista.total_animes || 0} animes</p>
                             </div>
                           </button>
-                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button onClick={() => { setEditingList(lista.id_lista); setEditName(lista.nombre); }} className="text-gray-600 hover:text-white p-1.5 rounded-lg hover:bg-gray-800 transition-colors"><Edit2 size={14} /></button>
-                            <button onClick={() => deleteMutation.mutate(lista.id_lista)} className="text-gray-600 hover:text-rose-400 p-1.5 rounded-lg hover:bg-gray-800 transition-colors"><Trash2 size={14} /></button>
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
+                            <button onClick={() => { setEditingList(lista.id_lista); setEditName(lista.nombre); }} aria-label={`Editar la lista ${lista.nombre}`} className="text-gray-600 hover:text-white p-1.5 rounded-lg hover:bg-gray-800 transition-colors"><Edit2 size={14} /></button>
+                            <button onClick={() => deleteMutation.mutate(lista.id_lista)} aria-label={`Eliminar la lista ${lista.nombre}`} className="text-gray-600 hover:text-rose-400 p-1.5 rounded-lg hover:bg-gray-800 transition-colors"><Trash2 size={14} /></button>
                           </div>
                         </>
                       )}
