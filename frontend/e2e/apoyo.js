@@ -1,0 +1,48 @@
+import { test as base, expect } from '@playwright/test';
+import { API, CLAVE, CONTROL } from './entorno';
+
+export { expect };
+
+let contador = 0;
+export const emailNuevo = (prefijo) => `${prefijo}-${Date.now()}-${process.pid}-${contador++}@e2e.animefav.test`;
+
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+export const IMAGEN_PNG = PIXEL;
+
+// El navegador solo habla con la web y el backend de los tests. Las imágenes externas se
+// sustituyen por un píxel y cualquier otra petición se corta.
+const aislar = (contexto) =>
+  contexto.route((url) => !['localhost:3100', 'localhost:3002'].includes(url.host), (ruta) =>
+    ruta.request().resourceType() === 'image'
+      ? ruta.fulfill({ contentType: 'image/png', body: PIXEL })
+      : ruta.abort());
+
+export const test = base.extend({
+  context: async ({ context }, usar) => {
+    await aislar(context);
+    await usar(context);
+  },
+
+  // Crea un usuario ya verificado y devuelve una página con su sesión iniciada.
+  entrarComo: async ({ browser, request }, usar) => {
+    const contextos = [];
+    await usar(async (nombre, rol = 'user') => {
+      const email = emailNuevo(nombre.toLowerCase());
+      const alta = await request.post(`${CONTROL}/usuarios`, { data: { nombre, email, password: CLAVE, rol } });
+      expect(alta.status()).toBe(201);
+      const acceso = await request.post(`${API}/users/login`, { data: { email, password: CLAVE } });
+      expect(acceso.status()).toBe(200);
+      const { token } = await acceso.json();
+
+      const contexto = await browser.newContext();
+      contextos.push(contexto);
+      await aislar(contexto);
+      await contexto.addInitScript((valor) => {
+        if (!sessionStorage.getItem('e2e')) localStorage.setItem('token', valor);
+        sessionStorage.setItem('e2e', '1');
+      }, token);
+      return { page: await contexto.newPage(), nombre, email, token };
+    });
+    await Promise.all(contextos.map((contexto) => contexto.close()));
+  },
+});
