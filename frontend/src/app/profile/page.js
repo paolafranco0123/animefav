@@ -7,6 +7,7 @@ import { statsAPI, puntuacionesAPI, authAPI } from '@/lib/api';
 import { getPersonajes } from '@/lib/anilist';
 import AvisoAnilist from '@/components/AvisoAnilist';
 import { FilaUsuario } from '@/components/Usuario';
+import { MisFavoritos } from '@/components/Favoritos';
 import { useRouter } from 'next/navigation';
 import { Clock, Tv, Star, TrendingUp, Loader2, User, Mail, Pencil, X } from 'lucide-react';
 import Link from 'next/link';
@@ -362,6 +363,8 @@ const [nuevoUsername, setNuevoUsername] = useState('');
             ))}
           </div>
         )}
+
+        <MisFavoritos />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <Seguimiento clave="siguiendo" titulo="Siguiendo" vacio="Aún no sigues a nadie" pedir={authAPI.getSiguiendo} />

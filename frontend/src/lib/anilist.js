@@ -129,6 +129,17 @@ const PERSONAJES = `
     }
   }`;
 
+// El anime más popular de cada uno ayuda a distinguir a los que se llaman igual.
+const BUSCAR_PERSONAJES = `
+  query ($search: String) {
+    Page(perPage: 25) {
+      characters(search: $search, sort: [SEARCH_MATCH]) {
+        id name { full } image { large }
+        media(type: ANIME, sort: [POPULARITY_DESC], perPage: 1) { nodes { title { romaji } } }
+      }
+    }
+  }`;
+
 const FORMATOS = { TV: 'TV', TV_SHORT: 'TV corto', MOVIE: 'Película', OVA: 'OVA', ONA: 'ONA', SPECIAL: 'Especial', MUSIC: 'Musical' };
 const ESTADOS = { RELEASING: 'En emisión', FINISHED: 'Finalizado', NOT_YET_RELEASED: 'Próximamente', CANCELLED: 'Cancelado', HIATUS: 'En pausa' };
 const TEMPORADAS = { WINTER: 'Invierno', SPRING: 'Primavera', SUMMER: 'Verano', FALL: 'Otoño' };
@@ -270,8 +281,19 @@ export async function getEmisiones(ids) {
   return emisiones;
 }
 
+const sinRetrato = (image) => !image?.large || image.large.endsWith('/default.jpg');
+
+export const buscarPersonajes = (texto) =>
+  conCache(`buscar-personajes:${texto}`, DURACION.BUSQUEDA, async () =>
+    (await consultar(BUSCAR_PERSONAJES, { search: texto })).Page.characters.map(({ id, name, image, media }) => ({
+      id,
+      nombre: name.full,
+      imagen: sinRetrato(image) ? null : image.large,
+      anime: media?.nodes[0]?.title.romaji ?? null,
+    })));
+
 export const getPersonajes = (id) =>
   conCache(`personajes:${id}`, DURACION.PERSONAJES, async () =>
     (await consultar(PERSONAJES, { id })).Media.characters.nodes
-      .filter(({ image }) => image?.large && !image.large.endsWith('/default.jpg'))
+      .filter(({ image }) => !sinRetrato(image))
       .map(({ id: personajeId, name, image }) => ({ id: personajeId, nombre: name.full, imagen: image.large })));

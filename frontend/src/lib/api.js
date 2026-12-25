@@ -39,6 +39,9 @@ export const authAPI = {
 updateProfile: (data) => api.put('/users/profile', data),
   getSiguiendo: () => api.get('/users/siguiendo'),
   getSeguidores: () => api.get('/users/seguidores'),
+  getFavoritos: () => api.get('/users/favoritos'),
+  guardarFavorito: (tipo, { id, nombre, imagen }) => api.put(`/users/favoritos/${tipo}`, { anilistId: id, nombre, imagen: imagen || null }),
+  quitarFavorito: (tipo) => api.delete(`/users/favoritos/${tipo}`),
 };
 
 // El backend solo guarda lo mínimo de cada anime; el resto se pide siempre a AniList.

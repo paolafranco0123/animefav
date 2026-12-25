@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
 import { perfilesAPI } from '@/lib/api';
 import { Avatar } from '@/components/Usuario';
+import { FavoritosPublicos } from '@/components/Favoritos';
 
 export default function PerfilPublicoPage() {
   const { username } = useParams();
@@ -78,6 +79,8 @@ export default function PerfilPublicoPage() {
             </button>
           )}
         </div>
+
+        <FavoritosPublicos favoritos={perfil.favoritos} />
 
         <h2 className="text-white font-bold mb-4">Listas públicas</h2>
         {perfil.listas.length === 0 ? (
