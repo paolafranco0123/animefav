@@ -46,6 +46,18 @@ Desde esta página puedes:
 - **Puntuar** — haz clic en las estrellas del 1 al 10
 - **Escribir una reseña** — haz clic en el área de reseña
 
+La ficha se puede ver sin cuenta, pero para todo lo anterior hay que iniciar sesión.
+
+### Foro
+Al final de la ficha están los hilos sobre ese anime. Cualquiera puede leerlos.
+
+1. Pulsa **Nuevo hilo**, escribe un título y un mensaje, y pulsa **Crear hilo**
+2. Para responder, abre un hilo y escribe al final de la página
+3. En tus mensajes tienes **Editar** y **Eliminar**. Al eliminar uno queda el aviso «Mensaje eliminado»; si era el que abría el hilo, tampoco se ve el título
+4. En los de los demás tienes **Reportar**, para avisar a los administradores
+
+Si acabas de crear la cuenta, tendrás que esperar 10 minutos para participar.
+
 ---
 
 ## 4. Listas
@@ -121,7 +133,8 @@ Si tu cuenta tiene rol de administrador verás un botón **Admin** en el menú.
 
 Desde el panel puedes:
 - **Dashboard** — ver estadísticas globales de la app y registros por día
-- **Usuarios** — ver todos los usuarios, cambiar su rol o eliminarlos
+- **Usuarios** — ver todos los usuarios, cambiar su rol, eliminarlos y bloquearlos o desbloquearlos en el foro. Con el rol `demo` una cuenta no puede publicar en el foro
+- **Reportes** — ver los mensajes reportados y ocultarlos, descartar el reporte, cerrar el hilo o bloquear a su autor. Desde el propio hilo se puede volver a mostrar un mensaje o reabrir el hilo
 - **Reseñas** — ver y eliminar reseñas inapropiadas
 - **Estadísticas** — ver los animes más populares y los usuarios más activos
 

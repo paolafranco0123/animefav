@@ -40,11 +40,14 @@ Soy aficionada al anime y siempre he usado MyAnimeList para llevar el seguimient
 - Perfil público en `/u/<nombre de usuario>`, con las listas que cada uno decide hacer públicas (por defecto, todas son privadas)
 - Elegir un anime y un personaje favoritos, que se muestran en el perfil público
 - Buscar a otros usuarios, seguirlos y ver a quién sigues y quién te sigue
+- Foro en la ficha de cada anime: cualquiera puede leerlo; con sesión se abren hilos, se responde, se edita o elimina lo propio y se reportan mensajes
 
 **Administrador:**
 - Panel de administración con dashboard y gráfica de registros por día
 - Gestión de usuarios: buscar por nombre o email, cambiar rol y eliminar
 - Moderación de reseñas
+- Moderación del foro: reportes pendientes, ocultar mensajes, cerrar hilos y bloquear usuarios del foro
+- Rol `demo`, para enseñar la web con una cuenta que no puede publicar en el foro
 - Estadísticas globales: animes más populares, mejor puntuados y usuarios más activos
 
 ## 🐳 Instalación
@@ -124,6 +127,7 @@ Los tests cubren:
 - Control de acceso a rutas protegidas
 - Comportamiento ante credenciales incorrectas
 - Privacidad: nadie puede abrir ni modificar la lista privada de otro, ni ver su email
+- Foro: nadie edita ni elimina mensajes ajenos, quién puede publicar y moderar, límites de peticiones y HTML malicioso tratado como texto
 
 ## 🏗️ Arquitectura del proyecto
 
@@ -159,6 +163,9 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 |---|---|
 | Usuario | Datos de usuario con nombre de usuario único, roles (user/admin), avatar y verificación de email |
 | Favorito | Anime y personaje favoritos de cada usuario: ID de AniList, nombre e imagen (clave compuesta id_usuario + tipo) |
+| Foro_Hilo | Hilos de cada anime, abiertos o cerrados |
+| Foro_Mensaje | Mensajes de cada hilo, con borrado lógico (visible, eliminado u oculto) |
+| Foro_Reporte | Reportes de mensajes, uno por persona y mensaje |
 | Seguidor | Quién sigue a quién (clave compuesta id_seguidor + id_seguido) |
 | Anime | Lo mínimo de cada anime usado en la web: ID de AniList, título y portada |
 | Lista | Listas de cada usuario (predeterminadas y personalizadas con color), privadas o públicas |
@@ -176,6 +183,8 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 - **optionalAuth**: middleware propio para rutas públicas que se personalizan si el usuario está autenticado — por ejemplo, las reseñas son visibles para todos pero si estás logueado también ves si ya diste like
 - **Privacidad**: los permisos se comprueban en el backend. Una lista privada responde a los demás el mismo 404 que una que no existe, y los perfiles públicos solo incluyen el nombre, el nombre de usuario y el avatar. El email de otros usuarios solo se muestra a los administradores, en su panel
 - **Límite de peticiones** por cuenta al buscar usuarios y al seguir o dejar de seguir (30 por minuto)
+- **Foro**: los mensajes se guardan y se muestran como texto, nunca como HTML; solo se convierten en enlace las direcciones `https`, con `rel="noopener noreferrer nofollow"`. El rol, el bloqueo y la antigüedad de la cuenta (10 minutos) se consultan en la base de datos cada vez que alguien escribe
+- Límites del foro por cuenta: 3 hilos cada 10 minutos, 10 mensajes o ediciones por minuto y 10 reportes por hora
 - Todas las queries SQL usan **prepared statements** para prevenir inyección SQL
 - Variables sensibles en `.env`, nunca en el repositorio
 - `.env.example` incluido con los nombres de las variables pero sin valores reales
