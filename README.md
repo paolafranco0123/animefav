@@ -36,7 +36,9 @@ Soy aficionada al anime y siempre he usado MyAnimeList para llevar el seguimient
 - Ver estadísticas personales (tiempo invertido, nota media, géneros favoritos)
 - Calendario de emisiones de animes en seguimiento
 - Avatar personalizable: elegir personaje de anime de una galería o subir foto propia (Cloudinary)
-- Editar nombre de perfil
+- Editar el nombre y el nombre de usuario
+- Perfil público en `/u/<nombre de usuario>`, con las listas que cada uno decide hacer públicas (por defecto, todas son privadas)
+- Buscar a otros usuarios, seguirlos y ver a quién sigues y quién te sigue
 
 **Administrador:**
 - Panel de administración con dashboard y gráfica de registros por día
@@ -120,6 +122,7 @@ Los tests cubren:
 - Validación de datos en registro y login
 - Control de acceso a rutas protegidas
 - Comportamiento ante credenciales incorrectas
+- Privacidad: nadie puede abrir ni modificar la lista privada de otro, ni ver su email
 
 ## 🏗️ Arquitectura del proyecto
 
@@ -153,9 +156,10 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 
 | Tabla | Descripción |
 |---|---|
-| Usuario | Datos de usuario con roles (user/admin), avatar y verificación de email |
+| Usuario | Datos de usuario con nombre de usuario único, roles (user/admin), avatar y verificación de email |
+| Seguidor | Quién sigue a quién (clave compuesta id_seguidor + id_seguido) |
 | Anime | Lo mínimo de cada anime usado en la web: ID de AniList, título y portada |
-| Lista | Listas de cada usuario (predeterminadas y personalizadas con color) |
+| Lista | Listas de cada usuario (predeterminadas y personalizadas con color), privadas o públicas |
 | Lista_Anime | Relación entre listas y animes con seguimiento de episodios vistos |
 | Puntuacion | Puntuaciones (1-10) de usuarios sobre animes |
 | Resenia | Reseñas de texto con fecha |
@@ -168,6 +172,8 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 - **authMiddleware**: verifica el JWT en todas las rutas protegidas
 - **adminAuth**: verifica el rol admin para el panel de administración (encadenado con authMiddleware)
 - **optionalAuth**: middleware propio para rutas públicas que se personalizan si el usuario está autenticado — por ejemplo, las reseñas son visibles para todos pero si estás logueado también ves si ya diste like
+- **Privacidad**: los permisos se comprueban en el backend. Una lista privada responde a los demás el mismo 404 que una que no existe, y los perfiles públicos solo incluyen el nombre, el nombre de usuario y el avatar. El email de otros usuarios solo se muestra a los administradores, en su panel
+- **Límite de peticiones** por cuenta al buscar usuarios y al seguir o dejar de seguir (30 por minuto)
 - Todas las queries SQL usan **prepared statements** para prevenir inyección SQL
 - Variables sensibles en `.env`, nunca en el repositorio
 - `.env.example` incluido con los nombres de las variables pero sin valores reales

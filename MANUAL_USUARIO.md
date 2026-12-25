@@ -12,7 +12,7 @@ AnimeFav es una aplicación web para llevar el seguimiento de los animes que ves
 1. Accede a `http://localhost:3000`
 2. Haz clic en **Iniciar sesión**
 3. Selecciona **Crear cuenta**
-4. Rellena el formulario con tu nombre, email, contraseña y fecha de nacimiento
+4. Rellena el formulario con tu nombre, nombre de usuario, email, contraseña y fecha de nacimiento. El nombre de usuario será la dirección de tu perfil público
 5. Recibirás un email de verificación — haz clic en el enlace para activar tu cuenta
 6. Ya puedes iniciar sesión
 
@@ -67,14 +67,26 @@ Tienes 5 listas creadas automáticamente:
 ### Seguimiento de episodios
 Dentro de una lista puedes marcar cuántos episodios has visto de cada anime con los botones + y -.
 
+### Listas públicas y privadas
+Todas las listas son **privadas** hasta que tú decidas lo contrario. Para cambiarlo, abre la lista y pulsa el botón **Privada** / **Pública** de la cabecera. Las públicas aparecen en tu perfil público y cualquiera puede verlas, aunque no tenga cuenta; tu progreso de episodios no se muestra.
+
 ---
 
 ## 5. Perfil
 
 En tu perfil puedes ver:
-- Tu avatar, nombre y email
+- Tu avatar, nombre, nombre de usuario y email (el email solo lo ves tú y los administradores)
 - Estadísticas: total de animes, episodios vistos, tiempo invertido y nota media
 - Tus puntuaciones con portada y nota
+- A quién sigues y quién te sigue
+
+### Cambiar el nombre o el nombre de usuario
+Haz clic en el lápiz que hay junto a tu nombre. Si tu cuenta es anterior a los perfiles públicos, tendrás uno provisional, como `usuario12`. Al cambiarlo, los enlaces a tu perfil anterior dejan de funcionar.
+
+### Seguir a otras personas
+1. Haz clic en **Usuarios** en el menú y busca por nombre de usuario
+2. Abre su perfil para ver sus listas públicas
+3. Pulsa **Seguir** (o **Dejar de seguir**)
 
 ### Cambiar el avatar
 1. Ve a tu perfil
