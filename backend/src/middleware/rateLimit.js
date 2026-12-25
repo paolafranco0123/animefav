@@ -66,6 +66,10 @@ const mensajeForoLimiter = createLimiter({
   name: 'foro-mensajes', ...porUsuario, limit: 10,
   message: 'Vas muy deprisa. Espera un minuto antes de escribir otra vez.',
 });
+const reportarLimiter = createLimiter({
+  name: 'foro-reportes', ...porUsuario, windowMs: 60 * MINUTO, limit: 10,
+  message: 'Has enviado muchos reportes seguidos. Inténtalo más tarde.',
+});
 
 module.exports = {
   createLimiter,
@@ -77,4 +81,5 @@ module.exports = {
   seguirLimiter,
   crearHiloLimiter,
   mensajeForoLimiter,
+  reportarLimiter,
 };

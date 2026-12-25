@@ -32,7 +32,7 @@ const getDashboard = async (req, res) => {
 const getUsuarios = async (req, res) => {
   try {
     const [usuarios] = await db.execute(`
-      SELECT id_usuario, nombre, email, fecha_registro, rol, avatar,
+      SELECT id_usuario, nombre, email, fecha_registro, rol, avatar, bloqueado_foro,
         (SELECT COUNT(*) FROM Lista WHERE Lista.id_usuario = Usuario.id_usuario) as total_listas,
         (SELECT COUNT(*) FROM Puntuacion WHERE Puntuacion.id_usuario = Usuario.id_usuario) as total_puntuaciones
       FROM Usuario

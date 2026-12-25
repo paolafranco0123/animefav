@@ -113,6 +113,10 @@ describe('Límite de peticiones', () => {
     }
     expect([(await responder()).status, (await pedir('put', `/mensajes/${mensaje}`, { texto: 'Otra cosa' })).status]).toEqual([429, 429]);
 
+    const reportes = [];
+    for (let i = 0; i < 11; i++) reportes.push((await pedir('post', `/mensajes/${mensaje}/reportes`, { motivo: 'Motivo válido' })).status);
+    expect(reportes).toEqual([...Array(10).fill(400), 429]); // es suyo: 400, pero cuenta
+
     await db.execute('DELETE FROM Anime WHERE id_anime = ?', [anime]);
     await db.execute('DELETE FROM Usuario WHERE id_usuario = ?', [id]);
   });

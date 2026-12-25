@@ -17,7 +17,10 @@ const mensaje = z.object({ texto });
 // El título solo se cambia al editar el mensaje que abre el hilo.
 const editarMensaje = z.object({ texto, titulo: titulo.optional() });
 
+const reporte = z.object({ motivo: textoEntre(5, 300, 'El motivo') });
+const siONo = (campo) => z.object({ [campo]: z.boolean({ error: `El valor de «${campo}» debe ser true o false` }) });
+
 const errorPagina = 'La página no es válida';
 const pagina = z.object({ pagina: z.coerce.number({ error: errorPagina }).int(errorPagina).min(1, errorPagina).max(100000, errorPagina).default(1) });
 
-module.exports = { crearHilo, mensaje, editarMensaje, pagina };
+module.exports = { crearHilo, mensaje, editarMensaje, reporte, siONo, pagina };
