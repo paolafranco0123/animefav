@@ -100,6 +100,18 @@ bash scripts/test-docker.sh
 
 Se ejecuta en Git Bash desde la raíz, con Docker en marcha. Usa la base de datos `animefav_test`; los tests se niegan a arrancar contra la real.
 
+### Tests de extremo a extremo
+
+```bash
+cd frontend
+npm install
+npx playwright install chromium   # solo la primera vez
+cd ..
+bash scripts/test-e2e.sh
+```
+
+Playwright prueba en un navegador el registro, el login y el logout, la búsqueda, el detalle, las reseñas y puntuaciones, el avatar y el acceso al panel de admin. El script levanta un backend aparte contra `animefav_test`, con AniList, Cloudinary y el correo simulados, y lo borra al terminar. No lo ejecutes a la vez que `test-docker.sh`, porque comparten base de datos.
+
 Los tests cubren:
 - Validación de datos en registro y login
 - Control de acceso a rutas protegidas
