@@ -14,6 +14,7 @@ import { esDemo } from '@/components/AvisoDemo';
 import BarraEpisodios from '@/components/BarraEpisodios';
 import Boton from '@/components/Boton';
 import Vineta from '@/components/Vineta';
+import QueVeoHoy from './QueVeoHoy';
 
 const ORDENES = {
   recientes: { nombre: 'Añadidos hace poco', comparar: () => 0 }, // así llegan del backend
@@ -157,6 +158,10 @@ export default function ListaAbierta({ lista, listas }) {
           {color && <div className="h-2 w-28 mt-2" style={{ backgroundColor: color }} />}
           {data && <p className="mt-2 text-humo font-medium">{contarAnimes(animes.length)}</p>}
         </div>
+        <div className="flex flex-wrap gap-3">
+        {lista.nombre === 'Plan to Watch' && animes?.length > 0 && (
+          <QueVeoHoy animes={animes} onEmpezar={(anime) => cambios.mover(lista, anime, listas.find((l) => l.nombre === 'Watching'))} />
+        )}
         <button
           type="button"
           role="switch"
@@ -170,6 +175,7 @@ export default function ListaAbierta({ lista, listas }) {
           {publica ? <Globe size={18} aria-hidden="true" /> : <Lock size={18} aria-hidden="true" />}
           {publica ? 'Pública' : 'Privada'}
         </button>
+        </div>
       </div>
 
       {errorFichas && <div className="mb-8"><AvisoAnilist error={errorFichas} onReintentar={repetirFichas} /></div>}
