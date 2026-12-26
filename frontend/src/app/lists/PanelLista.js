@@ -24,12 +24,12 @@ export default function PanelLista({ lista, animes }) {
 
   return (
     <article className={`relative min-w-0 ${modo ? 'max-lg:col-span-2' : ''}`}>
-      <div className="flex gap-1.5 sm:gap-2 h-36 sm:h-44 lg:h-52 px-1.5">
+      <div className="flex gap-1.5 sm:gap-2 h-36 sm:h-44 lg:h-52">
         {portadas.length ? portadas.map((anime, i) => (
           <Vineta key={anime.id_anime} imagen={anime.imagen_portada} color={color} className={['flex-[1.5]', 'flex-1', 'flex-1 max-sm:hidden'][i]} />
         )) : (
           <Vineta color={color} className="flex-1">
-            {vacia && <p className="absolute inset-0 grid place-items-center skew-x-5 text-humo font-bold">Todavía vacía</p>}
+            {vacia && <p className="absolute inset-0 grid place-items-center text-humo font-bold">Todavía vacía</p>}
           </Vineta>
         )}
       </div>

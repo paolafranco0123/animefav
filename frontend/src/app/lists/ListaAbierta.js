@@ -57,9 +57,9 @@ function Tarjeta({ anime, lista, otras, color, cambios }) {
   const completada = lista.nombre === 'Completed';
   return (
     <article className="relative flex flex-col gap-3 min-w-0">
-      <div className="px-2"><Vineta imagen={anime.imagen_portada} alt={anime.titulo} color={color} encuadre="center" className="aspect-[2/3]" /></div>
+      <Vineta imagen={anime.imagen_portada} alt={anime.titulo} color={color} encuadre="center" className="aspect-[2/3]" />
       {total
-        ? <BarraEpisodios titulo={anime.titulo} vistos={anime.episodios_vistos} total={total} tramos={13} className="h-4" />
+        ? <BarraEpisodios titulo={anime.titulo} vistos={completada ? total : anime.episodios_vistos} total={total} tramos={13} className="h-4" />
         : <div className="h-4" /> /* mismo hueco, para que las tarjetas queden alineadas */}
       {/* El enlace se extiende a toda la tarjeta; los controles van por encima (z-10) */}
       <h2 className="font-black leading-tight line-clamp-2 min-h-[2.5em]">
@@ -147,7 +147,7 @@ export default function ListaAbierta({ lista, listas }) {
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 mt-1 mb-8">
         <div className="min-w-0">
           <h1 className="font-titulo text-3xl lg:text-5xl leading-tight break-words">{nombreLista(lista.nombre)}</h1>
-          {color && <div className="h-2 w-28 mt-2 -skew-x-5" style={{ backgroundColor: color }} />}
+          {color && <div className="h-2 w-28 mt-2" style={{ backgroundColor: color }} />}
           {data && <p className="mt-2 text-humo font-medium">{contarAnimes(animes.length)}</p>}
         </div>
         <button
@@ -176,7 +176,7 @@ export default function ListaAbierta({ lista, listas }) {
         </div>
       ) : !animes.length ? (
         <Vineta color={color} className="h-72">
-          <div className="absolute inset-0 grid place-content-center justify-items-center gap-4 p-6 skew-x-5 text-center">
+          <div className="absolute inset-0 grid place-content-center justify-items-center gap-4 p-6 text-center">
             <p className="font-titulo text-xl">Esta lista está vacía</p>
             <Link href="/search" className="inline-flex items-center min-h-11 px-5 bg-rosa text-tinta font-black hover:bg-rosa-claro">Buscar anime</Link>
           </div>

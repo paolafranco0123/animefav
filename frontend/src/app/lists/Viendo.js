@@ -16,7 +16,7 @@ function EnMarcha({ anime, total, tamano, onSumar, children }) {
       <Vineta imagen={anime.imagen_portada} className={t.panel}>
         {children}
         <div className={`absolute right-0 bottom-0 bg-rosa text-tinta border-t-4 border-l-4 border-white ${t.golpe}`}>
-          <div className="skew-x-5">
+          <div>
             <p key={vistos} className={`golpe font-titulo leading-none ${t.numero}`}>{vistos}</p>
             <p className="font-black text-sm lg:text-base">{total ? `de ${total} episodios` : 'episodios vistos'}</p>
           </div>
@@ -41,9 +41,9 @@ function EnMarcha({ anime, total, tamano, onSumar, children }) {
 export default function Viendo({ animes, totalDe, onSumar }) {
   const [primero, ...otros] = animes;
   if (!primero) return (
-    <Vineta trama className="h-72 mx-3">
+    <Vineta trama className="h-72">
       <div className="absolute inset-0 grid place-items-center p-6">
-        <div className="skew-x-5 bg-white text-tinta p-6 max-w-sm text-center">
+        <div className="bg-white text-tinta p-6 max-w-sm text-center">
           <h3 className="font-titulo text-xl leading-tight">No estás viendo nada</h3>
           <p className="mt-2 mb-4 font-medium">Añade un anime a «Viendo» y lo tendrás aquí para seguir por donde ibas.</p>
           <Link href="/search" className="inline-flex items-center min-h-11 px-5 bg-tinta text-white font-black hover:bg-panel">Buscar anime</Link>
@@ -53,7 +53,7 @@ export default function Viendo({ animes, totalDe, onSumar }) {
   );
   const props = (anime, tamano) => ({ anime, tamano, total: totalDe(anime), onSumar: () => onSumar(anime) });
   return (
-    <div className={`grid gap-8 px-5 ${otros.length ? 'lg:grid-cols-[1.75fr_1fr]' : ''}`}>
+    <div className={`grid gap-8 ${otros.length ? 'lg:grid-cols-[1.75fr_1fr]' : ''}`}>
       <EnMarcha key={primero.id_anime} {...props(primero, 'grande')} />
       {otros.length > 0 && (
         <div className={`grid gap-x-5 gap-y-8 content-start lg:grid-cols-1 ${otros.length > 1 ? 'grid-cols-2' : ''}`}>

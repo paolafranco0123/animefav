@@ -4,7 +4,7 @@
    Colores: tinta de fondo, blanco para marcos y texto, rosa para lo que se pulsa o se cuenta y
    sol solo para el progreso. humo es el texto secundario.
    Letra: font-titulo para títulos y números; font-texto para lo demás, nunca por debajo de 14 px.
-   Formas: esquinas rectas y marcos inclinados 5 grados (components/Vineta.js).
+   Formas: todo recto, sin inclinar, y sin esquinas redondeadas; marcos blancos gruesos (components/Vineta.js).
    Espacios: los de Tailwind; 3 dentro de una pieza, 8 entre piezas y 14 entre secciones. */
 @theme {
   --color-tinta: #0f0c11;

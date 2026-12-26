@@ -16,10 +16,10 @@ export default function NuevaLista() {
   });
 
   if (!abierta) return (
-    <div className="flex h-36 sm:h-44 lg:h-52 px-1.5">
+    <div className="flex h-36 sm:h-44 lg:h-52">
       <Vineta trama className="flex-1">
         <button type="button" onClick={() => setAbierta(true)} className="group absolute inset-0 w-full grid place-items-center outline-none focus-visible:outline-4 focus-visible:-outline-offset-8 focus-visible:outline-sol">
-          <span className="skew-x-5 bg-white text-tinta font-black px-5 py-3 group-hover:bg-sol transition-colors">Nueva lista</span>
+          <span className="bg-white text-tinta font-black px-5 py-3 group-hover:bg-sol transition-colors">Nueva lista</span>
         </button>
       </Vineta>
     </div>
@@ -43,7 +43,7 @@ export default function NuevaLista() {
         <legend className="font-bold mb-2">Color</legend>
         <div className="grid grid-cols-4 gap-2">
           {Object.entries(COLORES).map(([clave, { nombre: etiqueta, valor }]) => (
-            <label key={clave} className="grid h-11 cursor-pointer -skew-x-5 border-4 border-transparent has-checked:border-white has-focus-visible:outline-3 has-focus-visible:outline-sol" style={{ backgroundColor: valor }}>
+            <label key={clave} className="grid h-11 cursor-pointer border-4 border-transparent has-checked:border-white has-focus-visible:outline-3 has-focus-visible:outline-sol" style={{ backgroundColor: valor }}>
               <input type="radio" name="color" value={clave} checked={color === clave} onChange={() => setColor(clave)} aria-label={etiqueta} className="sr-only" />
             </label>
           ))}

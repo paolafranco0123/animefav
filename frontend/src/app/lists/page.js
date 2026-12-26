@@ -43,7 +43,7 @@ function VistaGeneral({ listas }) {
       {viendo && (
         <section aria-labelledby="viendo">
           <div className="flex flex-wrap items-center justify-between gap-x-6 mb-4">
-            <h2 id="viendo" className="bg-white text-tinta font-black text-lg px-4 py-1.5 -skew-x-5"><span className="block skew-x-5">Viendo ahora</span></h2>
+            <h2 id="viendo" className="bg-white text-tinta font-black text-lg px-4 py-1.5">Viendo ahora</h2>
             <Link href={`/lists?open=${viendo.id_lista}`} className="inline-flex items-center min-h-11 font-bold underline underline-offset-4 decoration-rosa decoration-2 hover:text-rosa-claro">
               Abrir Viendo ({viendo.total_animes})
             </Link>
