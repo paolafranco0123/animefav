@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { listasAPI } from '@/lib/api';
@@ -9,26 +8,20 @@ import Dialogo from './Dialogo';
 
 // Ventana para elegir la lista. Está abierta mientras haya un anime.
 export default function AnadirALista({ anime, onCerrar }) {
-  const dialogo = useRef(null);
   const cliente = useQueryClient();
   const { data: listas } = useQuery({ queryKey: ['listas'], queryFn: () => listasAPI.getAll().then((r) => r.data), enabled: !!anime });
-
-  useEffect(() => {
-    if (anime) dialogo.current.showModal();
-  }, [anime]);
 
   const anadir = useMutation({
     mutationFn: (lista) => listasAPI.addAnime(lista.id_lista, anime),
     onSuccess: (_, lista) => {
       cliente.invalidateQueries({ predicate: ({ queryKey }) => !['fichas', 'emisiones', 'top-anime', 'current-season', 'search', 'search-home'].includes(queryKey[0]) });
       toast.success(`${anime.titulo} está ahora en ${nombreLista(lista.nombre)}`);
-      dialogo.current.close();
-    },
-    onError: (error) => toast.error(error?.response?.data?.error || 'No se pudo añadir el anime')
+      onCerrar();
+    }
   });
 
   return (
-    <Dialogo ref={dialogo} titulo="Añadir a una lista" cabecera="Añadir a una lista" onClose={onCerrar}>
+    <Dialogo abierto={Boolean(anime)} titulo="Añadir a una lista" cabecera="Añadir a una lista" onClose={() => { anadir.reset(); onCerrar(); }}>
       {anime && (
         <>
           <div className="flex items-center gap-4">
@@ -50,6 +43,7 @@ export default function AnadirALista({ anime, onCerrar }) {
               </li>
             ))}
           </ul>
+          {anadir.error && <p role="alert" className="font-medium text-rosa-claro">{anadir.error.response?.data?.error || 'No se ha podido añadir. Inténtalo de nuevo.'}</p>}
         </>
       )}
     </Dialogo>
