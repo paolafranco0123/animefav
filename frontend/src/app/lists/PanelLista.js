@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
-import { Check, Pencil, Trash2, X } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { listasAPI } from '@/lib/api';
-import { colorLista, nombreLista } from '@/lib/listas';
+import { COLORES, colorLista, nombreLista } from '@/lib/listas';
 import { useAccionLista } from '@/lib/useListas';
 import Boton from '@/components/Boton';
 import Vineta from '@/components/Vineta';
+import ElegirColor from './ElegirColor';
 import Privacidad from './Privacidad';
 
 const icono = 'relative z-10 grid place-items-center w-11 h-11 text-humo hover:text-white hover:bg-white/10';
@@ -14,8 +15,10 @@ const icono = 'relative z-10 grid place-items-center w-11 h-11 text-humo hover:t
 export default function PanelLista({ lista, animes }) {
   const [modo, setModo] = useState(null); // null, 'editar' o 'borrar'
   const [nombre, setNombre] = useState('');
+  const [colorNuevo, setColorNuevo] = useState(null);
   const cerrar = () => setModo(null);
-  const renombrar = useAccionLista((nuevo) => listasAPI.update(lista.id_lista, nuevo), { exito: 'Lista actualizada', fallo: 'No se pudo cambiar el nombre', alTerminar: cerrar });
+  const editar = useAccionLista(() => listasAPI.update(lista.id_lista, nombre.trim(), colorNuevo), { exito: 'Lista actualizada', fallo: 'No se pudo cambiar la lista', alTerminar: cerrar });
+  const abrirEdicion = () => { setNombre(lista.nombre); setColorNuevo(COLORES[lista.color] ? lista.color : 'gray'); setModo('editar'); };
   const borrar = useAccionLista(() => listasAPI.delete(lista.id_lista), { exito: 'Lista eliminada', fallo: 'No se pudo eliminar la lista' });
 
   const color = colorLista(lista);
@@ -35,7 +38,7 @@ export default function PanelLista({ lista, animes }) {
       </div>
 
       {modo === 'editar' ? (
-        <form onSubmit={(e) => { e.preventDefault(); if (nombre.trim()) renombrar.mutate(nombre.trim()); }} className="relative z-10 flex gap-1 mt-3">
+        <form onSubmit={(e) => { e.preventDefault(); if (nombre.trim()) editar.mutate(); }} className="relative z-10 flex flex-col gap-3 mt-3">
           <input
             autoFocus
             value={nombre}
@@ -43,10 +46,13 @@ export default function PanelLista({ lista, animes }) {
             onChange={(e) => setNombre(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && cerrar()}
             aria-label="Nuevo nombre de la lista"
-            className="flex-1 min-w-0 min-h-11 px-3 bg-panel border-2 border-linea focus:border-white outline-none"
+            className="min-w-0 min-h-11 px-3 bg-panel border-2 border-linea focus:border-white outline-none"
           />
-          <button type="submit" disabled={renombrar.isPending} aria-label="Guardar el nombre" className={icono}><Check size={20} /></button>
-          <button type="button" onClick={cerrar} aria-label="Cancelar" className={icono}><X size={20} /></button>
+          <ElegirColor color={colorNuevo} onElegir={setColorNuevo} />
+          <div className="flex flex-wrap gap-2">
+            <Boton type="submit" disabled={!nombre.trim() || editar.isPending}>Guardar</Boton>
+            <Boton variante="linea" onClick={cerrar}>Cancelar</Boton>
+          </div>
         </form>
       ) : (
         <div className="flex items-baseline justify-between gap-3 mt-3">
@@ -59,7 +65,7 @@ export default function PanelLista({ lista, animes }) {
         </div>
       )}
 
-      {modo === 'borrar' ? (
+      {modo === 'editar' ? null : modo === 'borrar' ? (
         <div className="relative z-10 flex flex-wrap items-center gap-2 mt-2">
           <p className="w-full text-humo">¿Eliminar la lista? No se puede deshacer.</p>
           <Boton onClick={() => borrar.mutate()} disabled={borrar.isPending}>Eliminar</Boton>
@@ -70,7 +76,7 @@ export default function PanelLista({ lista, animes }) {
           <Privacidad publica={lista.publica} />
           {lista.tipo === 'personalizada' && modo === null && (
             <div className="flex -mr-3">
-              <button type="button" onClick={() => { setNombre(lista.nombre); setModo('editar'); }} aria-label={`Editar la lista ${lista.nombre}`} className={icono}><Pencil size={18} /></button>
+              <button type="button" onClick={abrirEdicion} aria-label={`Editar la lista ${lista.nombre}`} className={icono}><Pencil size={18} /></button>
               <button type="button" onClick={() => setModo('borrar')} aria-label={`Eliminar la lista ${lista.nombre}`} className={icono}><Trash2 size={18} /></button>
             </div>
           )}

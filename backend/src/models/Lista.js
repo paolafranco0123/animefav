@@ -58,15 +58,15 @@ class Lista {
     return rows[0];
   }
   
-  // Actualizar nombre de lista (solo personalizadas)
-  static async update(listaId, userId, nuevoNombre) {
+  // Actualizar nombre y color de lista (solo personalizadas). Sin color, se queda el que tenía.
+  static async update(listaId, userId, nuevoNombre, color = null) {
     const query = `
       UPDATE Lista 
-      SET nombre = ?
+      SET nombre = ?, color = COALESCE(?, color)
       WHERE id_lista = ? AND id_usuario = ? AND tipo = 'personalizada'
     `;
     
-    const [result] = await db.execute(query, [nuevoNombre, listaId, userId]);
+    const [result] = await db.execute(query, [nuevoNombre, color, listaId, userId]);
     return result.affectedRows;
   }
   

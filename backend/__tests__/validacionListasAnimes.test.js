@@ -53,6 +53,16 @@ describe('Validación de listas y animes', () => {
     expect((await crearLista(datos)).status).toBe(400);
   });
 
+  it('cambia el color de una lista, lo conserva si no se envía y rechaza uno desconocido', async () => {
+    const { listaId: id } = (await crearLista({ nombre: 'Con color', color: 'blue' })).body;
+    const editar = (datos) => conSesion(request(app).put(`/api/listas/${id}`)).send(datos);
+    const leer = async () => (await db.execute('SELECT nombre, color FROM Lista WHERE id_lista = ?', [id]))[0][0];
+    expect((await editar({ nombre: 'Con color', color: 'cyan' })).status).toBe(200);
+    expect((await editar({ nombre: 'Otro nombre' })).status).toBe(200);
+    expect((await editar({ nombre: 'Otro nombre', color: 'url(x)' })).status).toBe(400);
+    expect(await leer()).toEqual({ nombre: 'Otro nombre', color: 'cyan' });
+  });
+
   it('rechaza con 400 renombrar una lista en blanco', async () => {
     expect((await conSesion(request(app).put(`/api/listas/${listaId}`)).send({ nombre: ' ' })).status).toBe(400);
   });

@@ -53,14 +53,14 @@ const getListById = async (req, res) => {
   }
 };
 
-// Actualizar nombre de lista personalizada
+// Actualizar el nombre y, si se envía, el color de una lista personalizada
 const updateList = async (req, res) => {
   try {
     const userId = req.user.id;
     const { id } = req.params;
-    const { nombre } = req.body;
+    const { nombre, color } = req.body;
     
-    const affectedRows = await Lista.update(id, userId, nombre);
+    const affectedRows = await Lista.update(id, userId, nombre, color);
     
     if (affectedRows === 0) {
       return res.status(404).json({ error: 'Lista no encontrada o no es personalizada' });
