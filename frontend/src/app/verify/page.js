@@ -2,76 +2,47 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { authAPI } from '@/lib/api';
+import Pagina, { Cargando, Vacio } from '@/components/Pagina';
 
-function VerifyContent() {
-  const searchParams = useSearchParams();
+const BOTON = 'inline-flex items-center min-h-11 px-5 mt-2 bg-rosa text-tinta font-black hover:bg-rosa-claro transition-colors';
+
+function Verificacion() {
+  const token = useSearchParams().get('token');
   const router = useRouter();
-  const token = searchParams.get('token');
-  const [status, setStatus] = useState('loading'); // loading, success, error
+  const [estado, setEstado] = useState(token ? 'cargando' : 'error'); // cargando, verificada o error
 
   useEffect(() => {
-    if (!token) {
-      setStatus('error');
-      return;
-    }
-
-    authAPI.verifyEmail(token)
-      .then(() => {
-        setStatus('success');
-        setTimeout(() => router.push('/login'), 3000);
-      })
-      .catch(() => setStatus('error'));
+    if (!token) return;
+    authAPI.verifyEmail(token).then(() => setEstado('verificada')).catch(() => setEstado('error'));
   }, [token]);
 
-  return (
-    <div className="min-h-screen bg-gray-950 flex items-center justify-center px-4">
-      <div className="bg-gray-900 border border-gray-800 rounded-2xl p-10 w-full max-w-md text-center">
-        <h1 className="text-3xl font-black mb-8">
-          <span className="text-white">Anime</span>
-          <span className="text-rose-500">Fav</span>
-        </h1>
+  useEffect(() => {
+    if (estado !== 'verificada') return;
+    const espera = setTimeout(() => router.push('/login'), 3000);
+    return () => clearTimeout(espera);
+  }, [estado, router]);
 
-        {status === 'loading' && (
-          <>
-            <Loader2 size={48} className="text-rose-500 animate-spin mx-auto mb-4" />
-            <p className="text-gray-400">Verificando tu cuenta...</p>
-          </>
-        )}
-
-        {status === 'success' && (
-          <>
-            <CheckCircle size={48} className="text-green-400 mx-auto mb-4" />
-            <h2 className="text-white font-bold text-xl mb-2">¡Cuenta verificada!</h2>
-            <p className="text-gray-400 text-sm mb-6">Tu cuenta ha sido verificada correctamente. Redirigiendo al login...</p>
-            <Link href="/login" className="bg-rose-600 hover:bg-rose-700 text-white font-medium px-6 py-3 rounded-xl transition-colors inline-block">
-              Ir al login
-            </Link>
-          </>
-        )}
-
-        {status === 'error' && (
-          <>
-            <XCircle size={48} className="text-rose-500 mx-auto mb-4" />
-            <h2 className="text-white font-bold text-xl mb-2">Enlace inválido</h2>
-            <p className="text-gray-400 text-sm mb-6">El enlace de verificación no es válido o ya ha sido usado.</p>
-            <Link href="/login" className="bg-rose-600 hover:bg-rose-700 text-white font-medium px-6 py-3 rounded-xl transition-colors inline-block">
-              Volver al login
-            </Link>
-          </>
-        )}
-      </div>
-    </div>
+  if (estado === 'cargando') return <><Cargando /><p className="text-center font-medium">Verificando tu cuenta...</p></>;
+  return estado === 'verificada' ? (
+    <Vacio titulo="¡Cuenta verificada!">
+      <p className="text-humo font-medium">Ya puedes entrar. Te llevamos al login en unos segundos.</p>
+      <Link href="/login" className={BOTON}>Ir al login</Link>
+    </Vacio>
+  ) : (
+    <Vacio titulo="Enlace no válido">
+      <p className="text-humo font-medium">El enlace de verificación no es correcto o ya se ha usado. Si ya verificaste tu cuenta, entra con normalidad.</p>
+      <Link href="/login" className={BOTON}>Volver al login</Link>
+    </Vacio>
   );
 }
 
 // useSearchParams solo existe en el navegador: sin Suspense, "next build" falla.
 export default function VerifyPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-950" />}>
-      <VerifyContent />
-    </Suspense>
+    <Pagina ancho="max-w-xl">
+      <Suspense><Verificacion /></Suspense>
+    </Pagina>
   );
 }

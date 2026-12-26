@@ -11,8 +11,8 @@ AnimeFav es una aplicación web para llevar el seguimiento de los animes que ves
 ### Crear una cuenta
 1. Accede a `http://localhost:3000`
 2. Haz clic en **Iniciar sesión**
-3. Selecciona **Crear cuenta**
-4. Rellena el formulario con tu nombre, nombre de usuario, email, contraseña y fecha de nacimiento. El nombre de usuario será la dirección de tu perfil público
+3. Selecciona **Registrarse**
+4. Rellena el formulario con tu nombre, nombre de usuario, email y contraseña, y pulsa **Crear cuenta**. La fecha de nacimiento es opcional. El nombre de usuario será la dirección de tu perfil público
 5. Recibirás un email de verificación — haz clic en el enlace para activar tu cuenta
 6. Ya puedes iniciar sesión
 
