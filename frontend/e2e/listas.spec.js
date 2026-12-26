@@ -46,10 +46,9 @@ test('añade un anime desde su ficha; en «Completado» quedan vistos todos los 
   await page.goto(`/anime/${FARO.id}`);
   for (const lista of ['Viendo', 'Completado']) {
     await page.getByRole('button', { name: 'Añadir a lista' }).click();
-    await page.getByRole('button', { name: lista, exact: true }).click();
-    await page.getByRole('button', { name: 'Añadir', exact: true }).click();
-    await expect(page.getByText('Anime añadido a la lista').first()).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Añadir a lista' })).toHaveCount(0);
+    await page.getByRole('dialog').getByRole('button', { name: lista, exact: true }).click();
+    await expect(page.getByText(`${FARO.titulo} está ahora en ${lista}`)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   }
   await page.goto('/lists');
   await page.getByRole('link', { name: 'Completado' }).click();

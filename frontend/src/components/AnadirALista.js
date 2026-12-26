@@ -11,7 +11,7 @@ import Dialogo from './Dialogo';
 export default function AnadirALista({ anime, onCerrar }) {
   const dialogo = useRef(null);
   const cliente = useQueryClient();
-  const { data: listas } = useQuery({ queryKey: ['listas'], queryFn: () => listasAPI.getAll().then((r) => r.data) });
+  const { data: listas } = useQuery({ queryKey: ['listas'], queryFn: () => listasAPI.getAll().then((r) => r.data), enabled: !!anime });
 
   useEffect(() => {
     if (anime) dialogo.current.showModal();

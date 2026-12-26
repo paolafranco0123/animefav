@@ -19,7 +19,7 @@ test('busca un anime y abre su detalle', async ({ entrarComo }) => {
   await expect(page.getByRole('heading', { name: FARO.titulo, level: 1 })).toBeVisible();
   await expect(page.getByText(`Sinopsis de ${FARO.titulo}.`)).toBeVisible();
   await expect(page.getByText('Estudio E2E')).toBeVisible();
-  await expect(page.getByText('12 eps')).toBeVisible();
+  await expect(page.getByText('12 episodios')).toBeVisible();
   await expect(page.getByText('8.4', { exact: true })).toBeVisible();
 });
 

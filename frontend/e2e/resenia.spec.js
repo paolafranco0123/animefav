@@ -45,7 +45,7 @@ test('escribe una reseña, puntúa el anime y otro usuario le da «me gusta»', 
 
   const lectora = await entrarComo('Lectora');
   await abrirFicha(lectora.page);
-  const tarjeta = lectora.page.locator('div', { has: lectora.page.getByText(texto) }).filter({ has: lectora.page.getByRole('button', { name: /Me gusta/ }) }).last();
+  const tarjeta = lectora.page.getByRole('listitem').filter({ hasText: texto });
   await tarjeta.getByRole('button', { name: 'Me gusta (0)' }).click();
   await expect(tarjeta.getByRole('button', { name: 'Me gusta (1)' })).toBeVisible();
 });
