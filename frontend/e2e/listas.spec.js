@@ -10,6 +10,20 @@ const abrirLista = async ({ page, token }, request, animes) => {
   await expect(page.getByRole('heading', { name: 'Viendo', level: 1 })).toBeVisible();
 };
 
+// El menú «···» de un anime: devuelve la ventana que se abre
+const abrirOpciones = async (page, anime) => {
+  await page.getByRole('button', { name: `Opciones de ${anime.titulo}` }).click();
+  return page.getByRole('dialog', { name: 'Opciones del anime' });
+};
+const quitar = async (page, anime) => (await abrirOpciones(page, anime)).getByRole('button', { name: 'Quitar de la lista' }).click();
+const escribirEpisodios = async (page, anime, n) => {
+  const campo = (await abrirOpciones(page, anime)).getByLabel('Episodios vistos');
+  await campo.fill(n);
+  const guardado = page.waitForResponse((r) => r.url().endsWith('/progress') && r.ok());
+  await campo.press('Enter');
+  await guardado;
+};
+
 test('abre la ficha de un anime desde una lista', async ({ entrarComo, request }) => {
   const usuaria = await entrarComo('Coleccionista');
   const { page } = usuaria;
@@ -42,7 +56,7 @@ test('añade un anime desde su ficha; en «Completado» quedan vistos todos los 
   await expect(page.getByText('12 episodios vistos')).toBeVisible();
   await page.goto('/lists');
   await page.getByRole('link', { name: 'Abrir Viendo' }).click();
-  await expect(page.getByLabel(`Episodios vistos de ${FARO.titulo}`)).toHaveValue('0');
+  await expect(page.getByText('Sin empezar, 12 episodios')).toBeVisible();
 });
 
 test('abre la ficha con el teclado', async ({ entrarComo, request }) => {
@@ -57,16 +71,12 @@ test('los controles de la lista siguen funcionando sin abrir la ficha', async ({
   const { page } = usuaria;
   await abrirLista(usuaria, request, [FARO]);
 
-  const episodios = page.getByLabel(`Episodios vistos de ${FARO.titulo}`);
-  await episodios.click();
-  const guardado = page.waitForResponse((r) => r.url().endsWith('/progress') && r.ok());
-  await episodios.fill('6');
-  await episodios.press('Enter');
-  await guardado;
+  await escribirEpisodios(page, FARO, '6');
+  await expect(page.getByText('Episodio 6 de 12')).toBeVisible();
   await expect(page.getByRole('progressbar', { name: `Progreso de ${FARO.titulo}` })).toHaveAttribute('aria-valuenow', '6');
   await expect(page).toHaveURL(/\/lists\?open=\d+$/);
 
-  await page.getByRole('button', { name: `Quitar ${FARO.titulo} de la lista` }).click();
+  await quitar(page, FARO);
   await expect(page.getByText('Esta lista está vacía')).toBeVisible();
   await expect(page).toHaveURL(/\/lists\?open=\d+$/);
 });
@@ -75,13 +85,13 @@ test('no deja marcar más episodios de los que tiene el anime', async ({ entrarC
   const usuaria = await entrarComo('Exagerada');
   const { page } = usuaria;
   await abrirLista(usuaria, request, [FARO]);
-  await expect(page.getByText('/12')).toBeVisible();
-  const guardado = page.waitForResponse((r) => r.url().endsWith('/progress') && r.ok());
-  await page.getByLabel(`Episodios vistos de ${FARO.titulo}`).fill('40');
-  await page.getByLabel(`Episodios vistos de ${FARO.titulo}`).press('Enter');
-  await guardado;
-  await expect(page.getByLabel(`Episodios vistos de ${FARO.titulo}`)).toHaveValue('12');
-  await expect(page.getByRole('button', { name: `Sumar un episodio a ${FARO.titulo}` })).toBeDisabled();
+  await escribirEpisodios(page, FARO, '40');
+  await expect(page.getByText('Episodio 12 de 12')).toBeVisible();
+  // Ya no se puede sumar más: en su lugar se ofrece pasarlo a «Completado»
+  await expect(page.getByRole('button', { name: `Sumar un episodio a ${FARO.titulo}` })).toHaveCount(0);
+  await page.getByRole('button', { name: `Pasar ${FARO.titulo} a Completado` }).click();
+  await expect(page.getByText(`${FARO.titulo} está ahora en Completado`)).toBeVisible();
+  await expect(page.getByText('Esta lista está vacía')).toBeVisible();
 });
 
 test('si AniList falla, la lista se sigue viendo y avisa', async ({ entrarComo, request }) => {
@@ -90,7 +100,7 @@ test('si AniList falla, la lista se sigue viendo y avisa', async ({ entrarComo, 
   await abrirLista(usuaria, request, [FARO]);
   await expect(usuaria.page.getByRole('link', { name: FARO.titulo })).toBeVisible();
   await expect(usuaria.page.getByRole('alert').filter({ hasText: 'AniList no responde ahora mismo.' })).toBeVisible();
-  await expect(usuaria.page.getByText('/?')).toBeVisible();
+  await expect(usuaria.page.getByText('Sin empezar', { exact: true })).toBeVisible();
 });
 
 test('muestra sin enlace un anime que no tiene ID de AniList', async ({ entrarComo, request }) => {
@@ -111,7 +121,7 @@ test('muestra sin enlace un anime que no tiene ID de AniList', async ({ entrarCo
   await expect(page.getByRole('link', { name: FARO.titulo })).toBeVisible();
 });
 
-test('en el móvil se ven los botones de quitar, editar y eliminar', async ({ entrarComo, request }) => {
+test('en el móvil se ven los botones de opciones, editar y eliminar', async ({ entrarComo, request }) => {
   const movil = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
   const usuaria = await entrarComo('Viajera', 'user', movil);
   const { page, token } = usuaria;
@@ -127,7 +137,7 @@ test('en el móvil se ven los botones de quitar, editar y eliminar', async ({ en
     await expect(page.getByRole('button', { name: `${accion} la lista Favoritos` }).locator('..')).toHaveCSS('opacity', '1');
   }
   await abrirLista(usuaria, request, [FARO]);
-  await expect(page.getByRole('button', { name: `Quitar ${FARO.titulo} de la lista` })).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('button', { name: `Opciones de ${FARO.titulo}` })).toHaveCSS('opacity', '1');
 });
 
 test('al volver de la ficha sigue abierta la misma lista', async ({ entrarComo, request }) => {
@@ -152,7 +162,6 @@ test('al volver de la ficha sigue abierta la misma lista', async ({ entrarComo, 
 
 const sumar = (page, anime) => page.getByRole('button', { name: `Sumar un episodio a ${anime.titulo}` });
 const progreso = (page, anime) => page.getByRole('progressbar', { name: `Progreso de ${anime.titulo}` });
-const vistos = (page, anime) => page.getByLabel(`Episodios vistos de ${anime.titulo}`);
 
 test('desde «Mis listas» suma episodios y, al terminar, pasa el anime a «Completado»', async ({ entrarComo, request }) => {
   const { page, token } = await entrarComo('Maratoniana');
@@ -180,13 +189,13 @@ test('mueve un anime a otra lista y lo deshace sin perder el progreso', async ({
   await page.goto('/lists');
   await page.getByRole('link', { name: 'Abrir Viendo' }).click();
   for (const lista of ['En pausa', 'Completado']) {
-    await page.getByLabel(`Mover ${FARO.titulo} a otra lista`).selectOption({ label: lista });
+    await (await abrirOpciones(page, FARO)).getByRole('button', { name: lista }).click();
     await expect(page.getByText('Esta lista está vacía')).toBeVisible();
     await page.getByText(`${FARO.titulo} está ahora en ${lista}`).getByRole('button', { name: 'Deshacer' }).click();
-    await expect(vistos(page, FARO)).toHaveValue('5');
+    await expect(page.getByText('Episodio 5 de 12')).toBeVisible();
   }
   await page.reload();
-  await expect(vistos(page, FARO)).toHaveValue('5');
+  await expect(page.getByText('Episodio 5 de 12')).toBeVisible();
 });
 
 test('deshace quitar un anime y conserva los episodios vistos', async ({ entrarComo, request }) => {
@@ -194,10 +203,10 @@ test('deshace quitar un anime y conserva los episodios vistos', async ({ entrarC
   await guardarEnWatching(request, token, [FARO], 7);
   await page.goto('/lists');
   await page.getByRole('link', { name: 'Abrir Viendo' }).click();
-  await page.getByRole('button', { name: `Quitar ${FARO.titulo} de la lista` }).click();
+  await quitar(page, FARO);
   await expect(page.getByText('Esta lista está vacía')).toBeVisible();
   await page.getByRole('button', { name: 'Deshacer' }).click();
-  await expect(vistos(page, FARO)).toHaveValue('7');
+  await expect(page.getByText('Episodio 7 de 12')).toBeVisible();
 });
 
 test('busca y ordena dentro de una lista', async ({ entrarComo, request }) => {

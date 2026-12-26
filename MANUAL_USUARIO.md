@@ -82,7 +82,7 @@ Tienes 5 listas creadas automáticamente:
 ### Seguimiento de episodios
 En **Listas**, los tres últimos animes que has visto de «Viendo» salen en grande: pulsa **+1** cada vez que veas un episodio. Al llegar al último, la web te ofrece pasarlo a «Completado».
 
-Dentro de cualquier lista también puedes escribir el número de episodios y pulsar Intro.
+Dentro de cualquier lista, el **+1** está en la esquina de cada portada. Para escribir el número de episodios, pulsa los tres puntos (**···**).
 
 En los animes en emisión verás cuántos episodios tienes sin ver o, si estás al día, cuándo sale el siguiente.
 
@@ -90,8 +90,8 @@ En los animes en emisión verás cuántos episodios tienes sin ver o, si estás 
 En «Pendiente», este botón elige un anime al azar. Pulsa **Otro** si no te convence o **Empezar a verlo** para pasarlo a «Viendo».
 
 ### Mover, quitar, buscar y ordenar
-- **Mover a** pasa un anime a otra lista y conserva los episodios vistos. En «Completado» se marcan todos
-- El botón de la papelera lo quita de la lista
+- En los tres puntos (**···**) de cada anime, **Mover a** lo pasa a otra lista y conserva los episodios vistos. En «Completado» se marcan todos
+- Ahí mismo, **Quitar de la lista** lo saca de ella
 - Después de mover o quitar tienes 8 segundos para pulsar **Deshacer**
 - Arriba puedes buscar por título y ordenar por fecha en que lo añadiste, por lo último que viste, por título, por progreso o por tu nota, que aparece en la portada
 

@@ -15,7 +15,7 @@ function EnMarcha({ anime, datos: { total, emitidos, aviso, meta }, tamano, onSu
   return (
     <article className="relative flex flex-col gap-3 min-w-0">
       <Vineta imagen={anime.imagen_portada} className={t.panel}>
-        <AvisoEmision aviso={aviso} />
+        <div className="absolute top-0 left-0"><AvisoEmision aviso={aviso} /></div>
         <div className={`absolute right-0 bottom-0 bg-rosa text-tinta border-t-4 border-l-4 border-white ${t.golpe}`}>
           <div>
             <p key={vistos} className={`golpe font-titulo leading-none ${t.numero}`}>{vistos}</p>

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, Globe, Loader2, Lock, Star, Trash2 } from 'lucide-react';
+import { Check, ChevronLeft, Ellipsis, Globe, Loader2, Lock, Star } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI, puntuacionesAPI } from '@/lib/api';
 import { colorLista, contarAnimes, nombreLista, porUltimoVisto } from '@/lib/listas';
@@ -13,7 +13,9 @@ import AvisoAnilist from '@/components/AvisoAnilist';
 import { esDemo } from '@/components/AvisoDemo';
 import BarraEpisodios from '@/components/BarraEpisodios';
 import Boton from '@/components/Boton';
+import Dialogo from '@/components/Dialogo';
 import Vineta from '@/components/Vineta';
+import Opciones from './Opciones';
 import QueVeoHoy from './QueVeoHoy';
 
 const ORDENES = {
@@ -26,91 +28,55 @@ const ORDENES = {
 const sinAcentos = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const campo = 'min-h-11 min-w-0 px-3 bg-panel border-2 border-linea focus:border-white outline-none font-medium placeholder:text-humo';
 
-// Se guarda al salir del campo o con Intro, no con cada cifra
-function Episodios({ anime, total, onGuardar }) {
-  const [borrador, setBorrador] = useState(null);
-  const guardar = () => {
-    if (borrador === null) return;
-    setBorrador(null);
-    if (borrador !== '') onGuardar(() => parseInt(borrador, 10) || 0);
-  };
-  return (
-    <div className="flex items-center gap-1.5 font-bold">
-      <input
-        type="number"
-        inputMode="numeric"
-        aria-label={`Episodios vistos de ${anime.titulo}`}
-        min={0}
-        max={total || 9999}
-        value={borrador ?? anime.episodios_vistos}
-        onChange={(e) => setBorrador(e.target.value)}
-        onBlur={guardar}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') setBorrador(null);
-        }}
-        className="w-14 min-h-11 bg-panel border-2 border-linea focus:border-white outline-none text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-      />
-      <span className="text-humo">/{anime.meta || '?'}</span>
-    </div>
-  );
-}
-
 const SIN_AVISOS = ['Completed', 'Dropped']; // aquí no interesa que haya episodios nuevos
 
-function Tarjeta({ anime, lista, otras, color, cambios }) {
-  const { total, meta, avance } = anime;
+const estadoDe = ({ episodios_vistos: vistos, total, meta }, completada) => {
+  if (completada) return `${total || vistos} episodios vistos`;
+  if (!vistos) return meta ? `Sin empezar, ${meta} ${meta === 1 ? 'episodio' : 'episodios'}` : 'Sin empezar';
+  return meta ? `Episodio ${vistos} de ${meta}` : `Episodio ${vistos}`;
+};
+
+const enPortada = 'absolute z-10 right-0 bottom-0 grid place-items-center w-14 h-14 lg:w-16 lg:h-16 bg-rosa text-tinta border-t-4 border-l-4 border-white font-black text-xl hover:bg-rosa-claro transition-colors focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-tinta';
+
+function Tarjeta({ anime, lista, completado, color, cambios, onOpciones }) {
+  const { total, meta, titulo } = anime;
   const completada = lista.nombre === 'Completed';
+  const terminado = Boolean(total) && anime.episodios_vistos >= total;
   return (
-    <article className="relative flex flex-col gap-3 min-w-0">
-      <Vineta imagen={anime.imagen_portada} alt={anime.titulo} color={color} encuadre="center" className="aspect-[2/3]">
-        {!SIN_AVISOS.includes(lista.nombre) && <AvisoEmision aviso={anime.aviso} />}
-        {anime.nota > 0 && (
-          <p role="img" aria-label={`Tu nota: ${anime.nota}`} className="absolute right-0 bottom-0 flex items-center gap-1.5 bg-rosa text-tinta border-t-4 border-l-4 border-white px-2.5 py-1.5 font-titulo text-lg leading-none">
-            <Star size={16} fill="currentColor" aria-hidden="true" />{anime.nota}
-          </p>
-        )}
+    <article className="relative flex flex-col gap-2.5 min-w-0">
+      <Vineta imagen={anime.imagen_portada} alt={titulo} color={color} encuadre="center" className="aspect-[2/3]">
+        <div className="absolute inset-x-0 top-0 flex flex-wrap items-start justify-between">
+          {!SIN_AVISOS.includes(lista.nombre) && <AvisoEmision aviso={anime.aviso} />}
+          {anime.nota > 0 && (
+            <p role="img" aria-label={`Tu nota: ${anime.nota}`} className="ml-auto flex items-center gap-1.5 bg-tinta px-2.5 py-1.5 font-titulo text-base leading-none">
+              <Star size={14} fill="currentColor" aria-hidden="true" />{anime.nota}
+            </p>
+          )}
+        </div>
+        {!completada && (terminado ? (
+          <button type="button" onClick={() => cambios.mover(lista, anime, completado, total)} aria-label={`Pasar ${titulo} a Completado`} title="Pasar a Completado" className={enPortada}><Check size={26} strokeWidth={3.5} aria-hidden="true" /></button>
+        ) : (
+          <button type="button" onClick={() => cambios.guardarProgreso(lista, anime, (n) => n + 1, total)} aria-label={`Sumar un episodio a ${titulo}`} className={enPortada}>+1</button>
+        ))}
       </Vineta>
       {meta
-        ? <BarraEpisodios titulo={anime.titulo} vistos={completada ? meta : anime.episodios_vistos} total={meta} tramos={13} className="h-4" />
-        : <div className="h-4" /> /* mismo hueco, para que las tarjetas queden alineadas */}
-      {/* El enlace se extiende a toda la tarjeta; los controles van por encima (z-10) */}
-      <h2 className="font-black leading-tight line-clamp-2 min-h-[2.5em]">
-        {anime.anilist_id ? (
-          <Link href={`/anime/${anime.anilist_id}`} className="outline-none hover:text-rosa-claro after:absolute after:inset-0 focus-visible:after:outline-3 focus-visible:after:outline-sol focus-visible:after:outline-offset-4">
-            {anime.titulo}
-          </Link>
-        ) : anime.titulo}
-      </h2>
-      <div className="relative z-10 mt-auto flex flex-col gap-2">
-        {completada ? (
-          <p className="flex items-center min-h-11 font-bold text-sol">{total || anime.episodios_vistos} episodios vistos</p>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Episodios anime={anime} total={total} onGuardar={(calcular) => cambios.guardarProgreso(lista, anime, calcular, total)} />
-            <Boton
-              variante="papel"
-              className="px-3.5"
-              disabled={Boolean(total) && anime.episodios_vistos >= total}
-              aria-label={`Sumar un episodio a ${anime.titulo}`}
-              onClick={() => cambios.guardarProgreso(lista, anime, (n) => n + 1, total)}
-            >+1</Boton>
-          </div>
-        )}
-        <div className="flex gap-2">
-          <select
-            value=""
-            aria-label={`Mover ${anime.titulo} a otra lista`}
-            onChange={(e) => cambios.mover(lista, anime, otras.find((l) => l.id_lista === Number(e.target.value)), total)}
-            className={`${campo} flex-1 text-sm cursor-pointer`}
-          >
-            <option value="" disabled>{Boolean(total) && avance === 100 && !completada ? 'Terminado: mover a' : 'Mover a'}</option>
-            {otras.map((l) => <option key={l.id_lista} value={l.id_lista}>{nombreLista(l.nombre)}</option>)}
-          </select>
-          <button type="button" onClick={() => cambios.quitar(lista, anime)} aria-label={`Quitar ${anime.titulo} de la lista`} className="grid place-items-center w-11 h-11 shrink-0 text-humo hover:text-tinta hover:bg-rosa transition-colors">
-            <Trash2 size={18} />
-          </button>
+        ? <BarraEpisodios titulo={titulo} vistos={completada ? meta : anime.episodios_vistos} total={meta} tramos={13} className="h-2.5" />
+        : <div className="h-2.5" /> /* mismo hueco, para que las tarjetas queden alineadas */}
+      <div className="flex items-start justify-between gap-1">
+        <div className="min-w-0">
+          {/* El enlace se extiende a toda la tarjeta; los botones van por encima (z-10) */}
+          <h2 className="font-black leading-tight line-clamp-2">
+            {anime.anilist_id ? (
+              <Link href={`/anime/${anime.anilist_id}`} className="outline-none hover:text-rosa-claro after:absolute after:inset-0 focus-visible:after:outline-3 focus-visible:after:outline-sol focus-visible:after:outline-offset-4">
+                {titulo}
+              </Link>
+            ) : titulo}
+          </h2>
+          <p className="mt-1 text-sm text-humo font-medium">{estadoDe(anime, completada)}</p>
         </div>
+        <button type="button" onClick={onOpciones} aria-label={`Opciones de ${titulo}`} className="relative z-10 grid place-items-center w-11 h-11 -mt-2.5 -mr-2.5 shrink-0 text-humo hover:text-white">
+          <Ellipsis size={22} aria-hidden="true" />
+        </button>
       </div>
     </article>
   );
@@ -122,6 +88,8 @@ export default function ListaAbierta({ lista, listas }) {
   const [busqueda, setBusqueda] = useState('');
   const [orden, setOrden] = useState('recientes');
   const cambios = useCambiosEnListas(listas);
+  const dialogo = useRef(null);
+  const [idOpciones, setIdOpciones] = useState(null); // el anime cuyas opciones están abiertas
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['lista-animes', lista.id_lista],
@@ -144,6 +112,7 @@ export default function ListaAbierta({ lista, listas }) {
   const visibles = useOrdenFijo(animes, ORDENES[orden].comparar, `${orden} ${cargado} ${Boolean(notas)}`)
     ?.filter((a) => sinAcentos(a.titulo).includes(sinAcentos(busqueda.trim())));
 
+  const conOpciones = animes?.find((a) => a.id_anime === idOpciones);
   const color = colorLista(lista);
   const publica = Boolean(lista.publica);
 
@@ -205,11 +174,23 @@ export default function ListaAbierta({ lista, listas }) {
           {visibles.length === 0 && <p className="py-14 text-center text-humo font-bold">Ningún anime de esta lista coincide con «{busqueda.trim()}».</p>}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-12">
             {visibles.map((anime) => (
-              <Tarjeta key={anime.id_anime} anime={anime} lista={lista} otras={listas.filter((l) => l.id_lista !== lista.id_lista)} color={color} cambios={cambios} />
+              <Tarjeta
+                key={anime.id_anime}
+                anime={anime}
+                lista={lista}
+                completado={listas.find((l) => l.nombre === 'Completed')}
+                color={color}
+                cambios={cambios}
+                onOpciones={() => { setIdOpciones(anime.id_anime); dialogo.current.showModal(); }}
+              />
             ))}
           </div>
         </>
       )}
+      {/* Al cerrar se vacía, para que la próxima vez empiece con los episodios de ese momento */}
+      <Dialogo ref={dialogo} titulo="Opciones del anime" cabecera="Opciones" onClose={() => setIdOpciones(null)}>
+        {conOpciones && <Opciones anime={conOpciones} lista={lista} otras={listas.filter((l) => l !== lista)} cambios={cambios} cerrar={() => dialogo.current.close()} />}
+      </Dialogo>
     </>
   );
 }
