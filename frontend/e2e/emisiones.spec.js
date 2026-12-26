@@ -8,8 +8,8 @@ test('el calendario muestra solo los animes en emisión', async ({ entrarComo, r
   await page.goto('/calendar');
   await expect(page.getByRole('heading', { name: 'domingo' })).toBeVisible();
   await expect(page.getByRole('heading', { name: RADIO.titulo })).toBeVisible();
-  await expect(page.getByText(/Ep\. 3 · .*15:16 \(España\)/)).toBeVisible();
-  await expect(page.getByText('2/? eps')).toBeVisible();
+  await expect(page.getByText('15:16')).toBeVisible();
+  await expect(page.getByText('Al día')).toBeVisible();
   await expect(page.getByRole('heading', { name: FARO.titulo })).toHaveCount(0);
 });
 

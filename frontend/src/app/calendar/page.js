@@ -2,19 +2,23 @@
 
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI } from '@/lib/api';
 import { getEmisiones } from '@/lib/anilist';
+import { leerEmision } from '@/lib/useDatosAnime';
 import AvisoAnilist from '@/components/AvisoAnilist';
-import { useRouter } from 'next/navigation';
-import { Loader2, Clock, Tv } from 'lucide-react';
+import AvisoEmision from '@/components/AvisoEmision';
+import Pagina, { Cargando, Titulo, Vacio } from '@/components/Pagina';
 
-const ZONA = 'Europe/Madrid';
-const DIAS_SEMANA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo', 'sin fecha'];
-const diaDe = (iso) =>
-  iso ? new Intl.DateTimeFormat('es-ES', { weekday: 'long', timeZone: ZONA }).format(new Date(iso)) : 'sin fecha';
-const horaDe = (iso) =>
-  new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: ZONA }).format(new Date(iso));
+const formato = (opciones) => {
+  const intl = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', ...opciones });
+  return (fecha) => intl.format(new Date(fecha));
+};
+const diaDe = formato({ weekday: 'long', day: 'numeric', month: 'long' });
+const horaDe = formato({ hour: '2-digit', minute: '2-digit' });
+const SIN_FECHA = 'Sin fecha';
 
 // Los animes de «Watching» que están en emisión, con los episodios que lleva vistos el usuario
 async function pedirCalendario() {
@@ -25,6 +29,35 @@ async function pedirCalendario() {
   const vistos = new Map(animes.filter(a => a.anilist_id).map(a => [a.anilist_id, a.episodios_vistos]));
   const emisiones = await getEmisiones([...vistos.keys()]);
   return emisiones.map(e => ({ ...e, episodios_vistos: vistos.get(e.anilist_id) }));
+}
+
+// Los próximos episodios por días, del más cercano al más lejano. Los que no tienen fecha, al final.
+const porDias = (animes) => {
+  const dias = new Map();
+  const orden = (a) => (a.proxima_emision ? new Date(a.proxima_emision).getTime() : Infinity);
+  for (const anime of [...animes].sort((a, b) => (orden(a) < orden(b) ? -1 : 1))) {
+    const dia = !anime.proxima_emision ? SIN_FECHA : diaDe(anime.proxima_emision) === diaDe(Date.now()) ? 'Hoy' : diaDe(anime.proxima_emision);
+    dias.set(dia, [...(dias.get(dia) || []), anime]);
+  }
+  return [...dias];
+};
+
+function Emision({ anime }) {
+  const { proximo_episodio: proximo } = anime;
+  const { aviso } = leerEmision(anime, anime.episodios_vistos);
+  return (
+    <article className="relative flex min-w-0 bg-panel border-4 border-white">
+      {anime.imagen && <img src={anime.imagen} alt="" className="w-24 h-36 object-cover shrink-0 border-r-4 border-white" />}
+      <div className="flex-1 min-w-0 flex flex-col items-start gap-2 p-3">
+        {anime.proxima_emision && <p className="font-titulo text-2xl leading-none">{horaDe(anime.proxima_emision)}</p>}
+        <h3 className="font-black leading-tight line-clamp-2"><Link href={`/anime/${anime.anilist_id}`} className="enlace-tarjeta">{anime.titulo}</Link></h3>
+        {proximo && <p className="text-sm text-humo font-medium">Episodio {proximo}</p>}
+        <div className="mt-auto">
+          {aviso?.pendiente ? <AvisoEmision aviso={aviso} /> : proximo && <p className="text-sm font-bold">Al día</p>}
+        </div>
+      </div>
+    </article>
+  );
 }
 
 export default function CalendarPage() {
@@ -43,77 +76,29 @@ export default function CalendarPage() {
 
   if (loading || !user) return null;
 
-  // Agrupar por día de emisión
-  const porDia = DIAS_SEMANA.reduce((acc, dia) => {
-    const items = animes.filter(a => diaDe(a.proxima_emision) === dia);
-    if (items.length > 0) acc[dia] = items;
-    return acc;
-  }, {});
-
   return (
-    <main className="min-h-screen bg-gray-950">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-        <div className="flex items-center gap-3 mb-8">
-          <Tv size={22} className="text-rose-500" />
-          <h1 className="text-2xl font-black text-white">Calendario de emisiones</h1>
-        </div>
-
-        {isLoading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 size={32} className="text-rose-500 animate-spin" />
-          </div>
-        ) : error ? (
-          <AvisoAnilist error={error} onReintentar={refetch} />
-        ) : animes.length === 0 ? (
-          <div className="text-center py-20">
-            <Tv size={48} className="text-gray-700 mx-auto mb-4" />
-            <p className="text-gray-500 font-medium">No tienes animes en emisión</p>
-            <p className="text-gray-700 text-sm mt-1">Añade animes a tu lista «Viendo» para verlos aquí</p>
-          </div>
+    <Pagina>
+      <Titulo className="">Calendario</Titulo>
+      <p className="mt-2 mb-8 text-humo font-medium">Los próximos episodios de lo que estás viendo, con la hora de España.</p>
+      {isLoading ? <Cargando />
+        : error ? <AvisoAnilist error={error} onReintentar={refetch} />
+        : animes.length === 0 ? (
+          <Vacio titulo="No tienes animes en emisión">
+            <p className="text-humo font-medium">Los de tu lista «Viendo» que estén en emisión aparecerán aquí.</p>
+            <Link href="/search" className="enlace">Buscar anime</Link>
+          </Vacio>
         ) : (
-          <div className="space-y-8">
-            {Object.entries(porDia).map(([dia, items]) => (
-              <div key={dia}>
-                <div className="flex items-center gap-3 mb-4">
-                  <h2 className="text-white font-bold capitalize">{dia}</h2>
-                  <div className="flex-1 h-px bg-gray-800" />
-                  <span className="text-gray-600 text-xs">{items.length} anime{items.length > 1 ? 's' : ''}</span>
+          <div className="grid gap-10">
+            {porDias(animes).map(([dia, emisiones]) => (
+              <section key={dia}>
+                <h2 className="mb-4 font-titulo text-xl lg:text-2xl leading-tight first-letter:uppercase">{dia}</h2>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {emisiones.map((anime) => <Emision key={anime.anilist_id} anime={anime} />)}
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {items.map(anime => (
-                    <div key={anime.anilist_id} className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden flex gap-3 p-3 hover:border-gray-700 transition-colors">
-                      <img
-                        src={anime.imagen}
-                        alt={anime.titulo}
-                        className="w-14 h-20 object-cover rounded-lg shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-white text-sm font-semibold line-clamp-2 leading-tight mb-2">{anime.titulo}</h3>
-                        {anime.proxima_emision && (
-                          <div className="flex items-center gap-1 text-gray-500 text-xs mb-1">
-                            <Clock size={11} />
-                            <span>Ep. {anime.proximo_episodio} · {horaDe(anime.proxima_emision)} (España)</span>
-                          </div>
-                        )}
-                        <div className="flex items-center gap-1 text-gray-500 text-xs mb-2">
-                          <Tv size={11} />
-                          <span>{anime.episodios_vistos}/{anime.episodios || '?'} eps</span>
-                        </div>
-                        {anime.score && (
-                          <div className="inline-flex items-center gap-1 bg-yellow-400/10 text-yellow-400 text-xs font-bold px-2 py-0.5 rounded-lg">
-                            ★ {anime.score}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              </section>
             ))}
           </div>
         )}
-      </div>
-    </main>
+    </Pagina>
   );
 }

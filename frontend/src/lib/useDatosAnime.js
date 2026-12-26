@@ -14,7 +14,7 @@ function cuando(fecha, ahora) {
   return `el ${formato(fecha - ahora < 6 * DIA ? { weekday: 'long' } : { day: 'numeric', month: 'short' }).format(fecha)}`;
 }
 
-function leerEmision({ proximo_episodio: proximo, proxima_emision: iso }, vistos) {
+export function leerEmision({ proximo_episodio: proximo, proxima_emision: iso }, vistos) {
   if (!proximo || !iso) return {};
   const fecha = new Date(iso);
   const ahora = new Date();
