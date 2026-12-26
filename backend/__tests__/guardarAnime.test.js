@@ -40,7 +40,7 @@ describe('Guardar un anime de AniList', () => {
     expect(res.status).toBe(201);
     expect(await filas()).toEqual([{
       id_anime: res.body.animeId, anilist_id: ID, titulo: marca, imagen_portada: PORTADA,
-      descripcion: null, fecha_estreno: null, num_episodios: 0, edad_recomendada: null, mal_id: null,
+      descripcion: null, fecha_estreno: null, num_episodios: 0, edad_recomendada: null, mal_id: null, provisional: 0,
     }]);
   });
 

@@ -136,6 +136,7 @@ model Anime {
   imagenPortada   String?         @map("imagen_portada") @db.VarChar(500)
   malId           Int?            @map("mal_id")
   anilistId       Int?            @unique(map: "anilist_id") @map("anilist_id")
+  provisional     Boolean         @default(false)
   generos         AnimeGenero[]
   listas          ListaAnime[]
   puntuaciones    Puntuacion[]

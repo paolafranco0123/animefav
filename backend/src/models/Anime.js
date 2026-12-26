@@ -32,6 +32,7 @@ static async getAll(limit = 50, offset = 0) {
 
   const query = `
     SELECT * FROM Anime 
+    WHERE provisional = FALSE
     ORDER BY fecha_estreno DESC 
     LIMIT ${safeLimit} OFFSET ${safeOffset}
   `;
@@ -59,12 +60,21 @@ static async getAll(limit = 50, offset = 0) {
   }
 
   // Guarda lo mínimo de un anime de AniList. Si ya existe no lo cambia: los datos llegan
-  // del navegador y nadie debe poder alterar lo que ven los demás.
-  static async guardarDeAnilist({ anilistId, titulo, imagen }) {
+  // del navegador y nadie debe poder alterar lo que ven los demás. La excepción son los
+  // provisionales (guardados por la cuenta demo): los sustituye la primera cuenta normal.
+  static async guardarDeAnilist({ anilistId, titulo, imagen }, provisional = false) {
     const existente = await Anime.findByAnilistId(anilistId);
-    if (existente) return { id: existente.id_anime, nuevo: false };
+    if (existente) {
+      if (existente.provisional && !provisional) {
+        await db.execute(
+          'UPDATE Anime SET titulo = ?, imagen_portada = ?, provisional = FALSE WHERE id_anime = ? AND provisional = TRUE',
+          [titulo, imagen, existente.id_anime]
+        );
+      }
+      return { id: existente.id_anime, nuevo: false };
+    }
     try {
-      const [result] = await db.execute('INSERT INTO Anime (anilist_id, titulo, imagen_portada) VALUES (?, ?, ?)', [anilistId, titulo, imagen]);
+      const [result] = await db.execute('INSERT INTO Anime (anilist_id, titulo, imagen_portada, provisional) VALUES (?, ?, ?, ?)', [anilistId, titulo, imagen, provisional]);
       return { id: result.insertId, nuevo: true };
     } catch (error) {
       if (error.code !== 'ER_DUP_ENTRY') throw error;
@@ -75,7 +85,7 @@ static async getAll(limit = 50, offset = 0) {
 
   // Buscar animes por título
   static async searchByTitle(titulo) {
-    const query = 'SELECT * FROM Anime WHERE titulo LIKE ? ORDER BY titulo LIMIT 50';
+    const query = 'SELECT * FROM Anime WHERE titulo LIKE ? AND provisional = FALSE ORDER BY titulo LIMIT 50';
     const [rows] = await db.execute(query, [`%${titulo}%`]);
     return rows;
   }
