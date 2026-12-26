@@ -165,7 +165,7 @@ class Foro {
   // Al borrar una cuenta: sus mensajes dejan de verse y las respuestas de los demás se conservan.
   static borrarCuenta(userId) {
     return enTransaccion(async (conexion) => {
-      await conexion.execute("UPDATE Foro_Mensaje SET estado = 'eliminado' WHERE id_usuario = ? AND estado = 'visible'", [userId]);
+      await conexion.execute("UPDATE Foro_Mensaje SET estado = 'eliminado' WHERE id_usuario = ?", [userId]);
       await conexion.execute('DELETE FROM Usuario WHERE id_usuario = ?', [userId]);
     });
   }

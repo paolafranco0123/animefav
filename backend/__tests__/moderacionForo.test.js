@@ -124,7 +124,7 @@ describe('Moderar', () => {
     expect((await leer()).body.mensajes[1].texto).toBe('Texto ofensivo');
   });
 
-  it('al ocultar el mensaje que abre el hilo tampoco se ve el título, ni borrando después la cuenta', async () => {
+  it('al ocultar el mensaje que abre el hilo tampoco se ve el título', async () => {
     await ocultar(true, inicial).expect(200);
     for (const ruta of [`/foro/hilos/${hilo}`, `/foro/animes/${animeId}/hilos`]) expect((await api('get', ruta)).text).not.toMatch(/Título del hilo|Texto inicial/);
   });
@@ -136,6 +136,18 @@ describe('Moderar', () => {
     expect((await ocultar(true)).body).toEqual({ estado: 'eliminado' });
     expect(await pendientes()).toEqual([]);
     expect((await ocultar(false)).body).toEqual({ estado: 'eliminado' });
+  });
+
+  it('un mensaje oculto no vuelve a publicarse si se borra la cuenta de su autor', async () => {
+    const [{ insertId: id }] = await db.execute(
+      `INSERT INTO Usuario (nombre, username, email, password, email_verificado, fecha_registro) VALUES ('ida', ?, ?, 'x', 1, NOW() - INTERVAL 1 DAY)`,
+      [`mida_${marca}`, `mida_${marca}@animefav.test`]
+    );
+    const { body } = await api('post', `/foro/hilos/${hilo}/mensajes`, { id }).send({ texto: 'Texto de quien se fue' });
+    await ocultar(true, body.id_mensaje).expect(200);
+    await api('delete', `/admin/usuarios/${id}`, u.jefa).expect(200);
+    expect((await ocultar(false, body.id_mensaje)).body).toEqual({ estado: 'eliminado' });
+    expect((await leer()).text).not.toContain('quien se fue');
   });
 
   it('descartar deja el mensaje como estaba, y la misma persona no puede volver a reportarlo', async () => {
