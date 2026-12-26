@@ -18,7 +18,7 @@ test('si AniList falla, la portada avisa y el resto de la página funciona', asy
   await averiarAnilist(page);
   await page.goto('/');
   await expect(page.getByText(NO_RESPONDE)).toHaveCount(2); // el top y la temporada
-  await expect(page.getByRole('link', { name: 'Watching' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Viendo' })).toBeVisible();
 
   await repararAnilist(page);
   await page.getByRole('button', { name: 'Reintentar' }).first().click();

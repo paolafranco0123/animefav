@@ -74,6 +74,9 @@ export const listasAPI = {
     return api.post(`/listas/${id}/animes`, { animeId: data.animeId, episodios: anime.episodios ?? undefined });
   },
   removeAnime: (id, animeId) => api.delete(`/listas/${id}/animes/${animeId}`),
+  // Para deshacer: vuelve a poner en la lista un anime que el backend ya tiene guardado
+  devolverAnime: (id, animeId, episodios) => api.post(`/listas/${id}/animes`, { animeId, episodios }),
+  moverAnime: (id, animeId, destino, episodios) => api.patch(`/listas/${id}/animes/${animeId}/mover`, { destino, episodios }),
   updateProgress: (id, animeId, episodios_vistos) =>
     api.patch(`/listas/${id}/animes/${animeId}/progress`, { episodios_vistos })
 };

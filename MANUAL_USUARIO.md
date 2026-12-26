@@ -67,11 +67,11 @@ Si acabas de crear la cuenta, tendrás que esperar 10 minutos para participar.
 
 ### Listas predeterminadas
 Tienes 5 listas creadas automáticamente:
-- **Watching** — animes que estás viendo ahora
-- **Completed** — animes que has terminado
-- **On Hold** — animes que has pausado
-- **Dropped** — animes que has abandonado
-- **Plan to Watch** — animes que quieres ver
+- **Viendo** — animes que estás viendo ahora
+- **Completado** — animes que has terminado
+- **En pausa** — animes que has pausado
+- **Abandonado** — animes que has abandonado
+- **Pendiente** — animes que quieres ver
 
 ### Crear una lista personalizada
 1. Ve a **Listas** en el menú
@@ -80,7 +80,18 @@ Tienes 5 listas creadas automáticamente:
 4. Ya aparece en tu perfil y en el selector al añadir animes
 
 ### Seguimiento de episodios
-Dentro de una lista puedes marcar cuántos episodios has visto de cada anime con los botones + y -.
+En **Listas**, los tres primeros animes de «Viendo» salen en grande: pulsa **+1** cada vez que veas un episodio. Al llegar al último, la web te ofrece pasarlo a «Completado».
+
+Dentro de cualquier lista también puedes escribir el número de episodios y pulsar Intro.
+
+### Mover, quitar, buscar y ordenar
+- **Mover a** pasa un anime a otra lista y conserva los episodios vistos. En «Completado» se marcan todos
+- El botón de la papelera lo quita de la lista
+- Después de mover o quitar tienes 8 segundos para pulsar **Deshacer**
+- Arriba puedes buscar por título y ordenar por fecha en que lo añadiste, título o progreso
+
+### Cambiar el nombre o eliminar una lista
+Solo se puede en las listas que creas tú, con los botones del lápiz y la papelera. Eliminar una lista no se puede deshacer, por eso se pide confirmación.
 
 ### Listas públicas y privadas
 Todas las listas son **privadas** hasta que tú decidas lo contrario. Para cambiarlo, abre la lista y pulsa el botón **Privada** / **Pública** de la cabecera. Las públicas aparecen en tu perfil público y cualquiera puede verlas, aunque no tenga cuenta; tu progreso de episodios no se muestra.

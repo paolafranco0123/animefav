@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI } from '@/lib/api';
+import { nombreLista } from '@/lib/listas';
 import { buscar } from '@/lib/anilist';
 import AvisoAnilist from '@/components/AvisoAnilist';
 import { useRouter } from 'next/navigation';
@@ -271,7 +272,7 @@ const animes = results || [];
             >
               <option value="">Selecciona una lista...</option>
               {listas?.map(lista => (
-                <option key={lista.id_lista} value={lista.id_lista}>{lista.nombre}</option>
+                <option key={lista.id_lista} value={lista.id_lista}>{nombreLista(lista.nombre)}</option>
               ))}
             </select>
             <div className="flex gap-3">

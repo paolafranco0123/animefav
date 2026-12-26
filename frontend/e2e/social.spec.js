@@ -6,7 +6,7 @@ test('busca a una usuaria, la sigue y ve su lista pública, pero no la privada',
   const autora = await entrarComo('Autora');
   await guardarEnWatching(request, autora.token, [FARO]);
   await autora.page.goto('/lists');
-  await autora.page.getByRole('button', { name: /Watching/ }).click();
+  await autora.page.getByRole('link', { name: 'Abrir Viendo' }).click();
   const interruptor = autora.page.getByRole('switch', { name: 'Lista pública' });
   await expect(interruptor).toHaveAttribute('aria-checked', 'false');
   await interruptor.click();
@@ -24,11 +24,11 @@ test('busca a una usuaria, la sigue y ve su lista pública, pero no la privada',
   await expect(page.getByRole('button', { name: 'Dejar de seguir' })).toBeVisible();
 
   // Solo aparece la lista pública, y desde ella se llega a la ficha.
-  await expect(page.getByRole('link', { name: 'Watching 1 anime' })).toBeVisible();
-  await expect(page.getByText('Completed')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Viendo 1 anime' })).toBeVisible();
+  await expect(page.getByText('Completado')).toHaveCount(0);
   await expect(page.getByText(autora.email)).toHaveCount(0);
-  await page.getByRole('link', { name: 'Watching 1 anime' }).click();
-  await expect(page.getByRole('heading', { name: 'Watching', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'Viendo 1 anime' }).click();
+  await expect(page.getByRole('heading', { name: 'Viendo', level: 1 })).toBeVisible();
   const urlLista = page.url();
   await page.getByRole('link', { name: FARO.titulo }).click();
   await expect(page).toHaveURL(`/anime/${FARO.id}`);
@@ -48,7 +48,7 @@ test('busca a una usuaria, la sigue y ve su lista pública, pero no la privada',
 
   // La autora vuelve a cerrar la lista: el enlace guardado deja de funcionar.
   await autora.page.goto('/lists');
-  await autora.page.getByRole('button', { name: /Watching/ }).click();
+  await autora.page.getByRole('link', { name: 'Abrir Viendo' }).click();
   await interruptor.click();
   await expect(interruptor).toHaveAttribute('aria-checked', 'false');
   await page.goto(urlLista);

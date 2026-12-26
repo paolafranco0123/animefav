@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { nombreLista } from '@/lib/listas';
 import { BookmarkPlus, Loader2, UserCheck, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
@@ -100,7 +101,7 @@ export default function PerfilPublicoPage() {
               >
                 <BookmarkPlus size={20} className="text-rose-400 shrink-0" />
                 <span className="min-w-0">
-                  <span className="block text-white text-sm font-semibold truncate">{lista.nombre}</span>
+                  <span className="block text-white text-sm font-semibold truncate">{nombreLista(lista.nombre)}</span>
                   <span className="block text-gray-500 text-xs">{lista.total_animes} {lista.total_animes === 1 ? 'anime' : 'animes'}</span>
                 </span>
               </Link>

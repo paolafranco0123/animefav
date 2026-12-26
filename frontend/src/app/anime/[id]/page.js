@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { animesAPI, listasAPI, puntuacionesAPI, reseniasAPI } from '@/lib/api';
+import { nombreLista } from '@/lib/listas';
 import { getAnime } from '@/lib/anilist';
 import AvisoAnilist from '@/components/AvisoAnilist';
 import { SeccionForo } from '@/components/Foro';
@@ -514,7 +515,7 @@ if (miResenia?.id_resenia) {
                       : 'bg-gray-800 border-gray-700 text-gray-300 hover:border-gray-600'
                   }`}
                 >
-                  {lista.nombre}
+                  {nombreLista(lista.nombre)}
                 </button>
               ))}
             </div>

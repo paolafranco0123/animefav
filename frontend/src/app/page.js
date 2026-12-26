@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI } from '@/lib/api';
+import { nombreLista } from '@/lib/listas';
 import { buscar, getTemporada, getTop } from '@/lib/anilist';
 import AvisoAnilist from '@/components/AvisoAnilist';
 import { useRouter } from 'next/navigation';
@@ -187,7 +188,7 @@ if (loading || !user) return null;
                   <div className={`${config.color} p-2 rounded-xl bg-white/5`}>
                     <Icon size={22} />
                   </div>
-                  <span className={`text-sm font-semibold ${config.color} text-center leading-tight`}>{lista.nombre}</span>
+                  <span className={`text-sm font-semibold ${config.color} text-center leading-tight`}>{nombreLista(lista.nombre)}</span>
                 </Link>
               );
             })}
@@ -256,7 +257,7 @@ if (loading || !user) return null;
                     className="w-full flex items-center gap-3 px-4 py-3 bg-gray-800 hover:bg-gray-750 border border-gray-700 hover:border-rose-500/40 rounded-xl text-sm text-white transition-all text-left"
                   >
                     <Icon size={16} className={config.color} />
-                    {lista.nombre}
+                    {nombreLista(lista.nombre)}
                   </button>
                 );
               })}

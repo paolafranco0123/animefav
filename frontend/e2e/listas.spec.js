@@ -2,12 +2,12 @@ import { test, expect, guardarEnWatching } from './apoyo';
 import { API, COCINA, FARO } from './entorno';
 import { averiarAnilist } from './anilist';
 
-// Guarda los animes en «Watching» y abre esa lista desde la página de listas.
+// Guarda los animes en «Viendo» (Watching en la base de datos) y abre esa lista desde la página de listas.
 const abrirLista = async ({ page, token }, request, animes) => {
   await guardarEnWatching(request, token, animes);
   await page.goto('/lists');
-  await page.getByRole('button', { name: /Watching/ }).click();
-  await expect(page.getByRole('heading', { name: 'Watching', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'Abrir Viendo' }).click();
+  await expect(page.getByRole('heading', { name: 'Viendo', level: 1 })).toBeVisible();
 };
 
 test('abre la ficha de un anime desde una lista', async ({ entrarComo, request }) => {
@@ -27,10 +27,10 @@ test('abre la ficha de un anime desde una lista', async ({ entrarComo, request }
   await expect(page.getByText(`Sinopsis de ${FARO.titulo}.`)).toBeVisible();
 });
 
-test('añade un anime desde su ficha; en «Completed» quedan vistos todos los episodios', async ({ entrarComo }) => {
+test('añade un anime desde su ficha; en «Completado» quedan vistos todos los episodios', async ({ entrarComo }) => {
   const { page } = await entrarComo('Completista');
   await page.goto(`/anime/${FARO.id}`);
-  for (const lista of ['Watching', 'Completed']) {
+  for (const lista of ['Viendo', 'Completado']) {
     await page.getByRole('button', { name: 'Añadir a lista' }).click();
     await page.getByRole('button', { name: lista, exact: true }).click();
     await page.getByRole('button', { name: 'Añadir', exact: true }).click();
@@ -38,10 +38,10 @@ test('añade un anime desde su ficha; en «Completed» quedan vistos todos los e
     await expect(page.getByRole('heading', { name: 'Añadir a lista' })).toHaveCount(0);
   }
   await page.goto('/lists');
-  await page.getByRole('button', { name: /Completed/ }).click();
-  await expect(page.getByText('✓ 12 eps')).toBeVisible();
+  await page.getByRole('link', { name: 'Completado' }).click();
+  await expect(page.getByText('12 episodios vistos')).toBeVisible();
   await page.goto('/lists');
-  await page.getByRole('button', { name: /Watching/ }).click();
+  await page.getByRole('link', { name: 'Abrir Viendo' }).click();
   await expect(page.getByLabel(`Episodios vistos de ${FARO.titulo}`)).toHaveValue('0');
 });
 
@@ -61,8 +61,9 @@ test('los controles de la lista siguen funcionando sin abrir la ficha', async ({
   await episodios.click();
   const guardado = page.waitForResponse((r) => r.url().endsWith('/progress') && r.ok());
   await episodios.fill('6');
+  await episodios.press('Enter');
   await guardado;
-  await expect(page.getByText('50%')).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: `Progreso de ${FARO.titulo}` })).toHaveAttribute('aria-valuenow', '6');
   await expect(page).toHaveURL(/\/lists\?open=\d+$/);
 
   await page.getByRole('button', { name: `Quitar ${FARO.titulo} de la lista` }).click();
@@ -77,9 +78,10 @@ test('no deja marcar más episodios de los que tiene el anime', async ({ entrarC
   await expect(page.getByText('/12')).toBeVisible();
   const guardado = page.waitForResponse((r) => r.url().endsWith('/progress') && r.ok());
   await page.getByLabel(`Episodios vistos de ${FARO.titulo}`).fill('40');
+  await page.getByLabel(`Episodios vistos de ${FARO.titulo}`).press('Enter');
   await guardado;
   await expect(page.getByLabel(`Episodios vistos de ${FARO.titulo}`)).toHaveValue('12');
-  await expect(page.getByText('100%')).toBeVisible();
+  await expect(page.getByRole('button', { name: `Sumar un episodio a ${FARO.titulo}` })).toBeDisabled();
 });
 
 test('si AniList falla, la lista se sigue viendo y avisa', async ({ entrarComo, request }) => {
@@ -131,7 +133,7 @@ test('en el móvil se ven los botones de quitar, editar y eliminar', async ({ en
 test('al volver de la ficha sigue abierta la misma lista', async ({ entrarComo, request }) => {
   const usuaria = await entrarComo('Viajera');
   const { page } = usuaria;
-  const titulo = page.getByRole('heading', { name: 'Watching', level: 1 });
+  const titulo = page.getByRole('heading', { name: 'Viendo', level: 1 });
   await abrirLista(usuaria, request, [FARO]);
 
   await page.getByRole('link', { name: FARO.titulo }).click();
@@ -146,4 +148,89 @@ test('al volver de la ficha sigue abierta la misma lista', async ({ entrarComo, 
   await page.getByRole('button', { name: 'Volver a mis listas' }).click();
   await expect(page.getByRole('heading', { name: 'Mis listas', level: 1 })).toBeVisible();
   await expect(page).toHaveURL('/lists');
+});
+
+const sumar = (page, anime) => page.getByRole('button', { name: `Sumar un episodio a ${anime.titulo}` });
+const progreso = (page, anime) => page.getByRole('progressbar', { name: `Progreso de ${anime.titulo}` });
+const vistos = (page, anime) => page.getByLabel(`Episodios vistos de ${anime.titulo}`);
+
+test('desde «Mis listas» suma episodios y, al terminar, pasa el anime a «Completado»', async ({ entrarComo, request }) => {
+  const { page, token } = await entrarComo('Maratoniana');
+  await guardarEnWatching(request, token, [FARO], 9);
+  await page.goto('/lists');
+  await expect(progreso(page, FARO)).toHaveAttribute('aria-valuenow', '9');
+
+  // Tres pulsaciones seguidas: no se pierde ninguna
+  await sumar(page, FARO).click();
+  await sumar(page, FARO).click();
+  await sumar(page, FARO).click();
+  await expect(progreso(page, FARO)).toHaveAttribute('aria-valuenow', '12');
+  await expect(sumar(page, FARO)).toBeDisabled();
+
+  await page.getByRole('button', { name: 'Pasar a Completado' }).click();
+  await expect(page.getByText('No estás viendo nada')).toBeVisible();
+  await page.getByRole('link', { name: 'Completado' }).click();
+  await expect(page.getByRole('link', { name: FARO.titulo })).toBeVisible();
+  await expect(page.getByText('12 episodios vistos')).toBeVisible();
+});
+
+test('mueve un anime a otra lista y lo deshace sin perder el progreso', async ({ entrarComo, request }) => {
+  const { page, token } = await entrarComo('Indecisa');
+  await guardarEnWatching(request, token, [FARO], 5);
+  await page.goto('/lists');
+  await page.getByRole('link', { name: 'Abrir Viendo' }).click();
+  for (const lista of ['En pausa', 'Completado']) {
+    await page.getByLabel(`Mover ${FARO.titulo} a otra lista`).selectOption({ label: lista });
+    await expect(page.getByText('Esta lista está vacía')).toBeVisible();
+    await page.getByText(`${FARO.titulo} está ahora en ${lista}`).getByRole('button', { name: 'Deshacer' }).click();
+    await expect(vistos(page, FARO)).toHaveValue('5');
+  }
+  await page.reload();
+  await expect(vistos(page, FARO)).toHaveValue('5');
+});
+
+test('deshace quitar un anime y conserva los episodios vistos', async ({ entrarComo, request }) => {
+  const { page, token } = await entrarComo('Arrepentida');
+  await guardarEnWatching(request, token, [FARO], 7);
+  await page.goto('/lists');
+  await page.getByRole('link', { name: 'Abrir Viendo' }).click();
+  await page.getByRole('button', { name: `Quitar ${FARO.titulo} de la lista` }).click();
+  await expect(page.getByText('Esta lista está vacía')).toBeVisible();
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(vistos(page, FARO)).toHaveValue('7');
+});
+
+test('busca y ordena dentro de una lista', async ({ entrarComo, request }) => {
+  const usuaria = await entrarComo('Metódica');
+  const { page } = usuaria;
+  await abrirLista(usuaria, request, [FARO, COCINA]);
+  const titulos = page.getByRole('main').getByRole('heading', { level: 2 });
+  await page.getByLabel('Ordenar').selectOption('titulo');
+  await expect(titulos).toHaveText([COCINA.titulo, FARO.titulo]);
+  await page.getByLabel('Buscar en esta lista').fill('galactica'); // sin la tilde
+  await expect(titulos).toHaveText([COCINA.titulo]);
+  await page.getByLabel('Buscar en esta lista').fill('nada de esto');
+  await expect(page.getByText('Ningún anime de esta lista coincide con «nada de esto».')).toBeVisible();
+});
+
+test('crea una lista con color, la renombra y pide confirmación antes de eliminarla', async ({ entrarComo }) => {
+  const { page } = await entrarComo('Creadora');
+  await page.goto('/lists');
+  await page.getByRole('button', { name: 'Nueva lista' }).click();
+  await page.getByPlaceholder('Nombre de la lista...').fill('Para el tren');
+  await page.getByRole('radio', { name: 'Verde' }).check({ force: true });
+  await page.getByRole('button', { name: 'Crear lista' }).click();
+  await expect(page.getByRole('link', { name: 'Para el tren' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Editar la lista Para el tren' }).click();
+  await page.getByLabel('Nuevo nombre de la lista').fill('Para el avión');
+  await page.getByLabel('Nuevo nombre de la lista').press('Enter');
+  await expect(page.getByRole('link', { name: 'Para el avión' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Eliminar la lista Para el avión' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('link', { name: 'Para el avión' })).toBeVisible();
+  await page.getByRole('button', { name: 'Eliminar la lista Para el avión' }).click();
+  await page.getByRole('button', { name: 'Eliminar', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Para el avión' })).toHaveCount(0);
 });

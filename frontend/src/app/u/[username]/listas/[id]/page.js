@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, Loader2 } from 'lucide-react';
 import { perfilesAPI } from '@/lib/api';
+import { nombreLista } from '@/lib/listas';
 
 export default function ListaPublicaPage() {
   const { username, id } = useParams();
@@ -35,7 +36,7 @@ export default function ListaPublicaPage() {
         <Link href={`/u/${username}`} className="inline-flex items-center gap-1 text-gray-500 hover:text-white text-sm mb-4 transition-colors">
           <ChevronLeft size={16} /> @{username}
         </Link>
-        <h1 className="text-2xl font-black text-white break-words">{lista.nombre}</h1>
+        <h1 className="text-2xl font-black text-white break-words">{nombreLista(lista.nombre)}</h1>
         <p className="text-gray-500 text-sm mb-8">{lista.animes.length} {lista.animes.length === 1 ? 'anime' : 'animes'}</p>
 
         {lista.animes.length === 0 ? (

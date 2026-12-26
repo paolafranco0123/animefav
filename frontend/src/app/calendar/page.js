@@ -69,7 +69,7 @@ export default function CalendarPage() {
           <div className="text-center py-20">
             <Tv size={48} className="text-gray-700 mx-auto mb-4" />
             <p className="text-gray-500 font-medium">No tienes animes en emisión</p>
-            <p className="text-gray-700 text-sm mt-1">Añade animes a tu lista "Watching" para verlos aquí</p>
+            <p className="text-gray-700 text-sm mt-1">Añade animes a tu lista «Viendo» para verlos aquí</p>
           </div>
         ) : (
           <div className="space-y-8">
