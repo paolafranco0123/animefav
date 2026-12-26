@@ -50,7 +50,7 @@ export default function UsuariosPage() {
         : usuarios ? (
           <Vacio titulo="No hay nadie con ese nombre"><p className="text-humo font-medium">Comprueba que está bien escrito: se busca por nombre de usuario.</p></Vacio>
         ) : (
-          <Vacio titulo="Mira qué ven los demás"><p className="text-humo font-medium">Busca a alguien por su nombre de usuario para ver sus listas públicas y seguirle la pista.</p></Vacio>
+          <Vacio titulo="Mira qué ven los demás"><p className="text-humo font-medium">Busca a alguien por su nombre de usuario para ver sus listas públicas y seguir su perfil.</p></Vacio>
         )}
     </Pagina>
   );
