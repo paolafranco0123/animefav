@@ -31,7 +31,7 @@ test('las estadísticas calculan los géneros favoritos', async ({ entrarComo, r
   await guardarEnWatching(request, token, [FARO, RADIO], 1);
   await guardarEnWatching(request, token, [COCINA]);
   await page.goto('/stats');
-  const generos = page.locator('div', { has: page.getByRole('heading', { name: 'Géneros favoritos' }) }).last();
+  const generos = page.getByRole('region', { name: 'Géneros favoritos' });
   await expect(generos.getByText('Drama')).toBeVisible();
   await expect(generos.getByText('67%')).toBeVisible();
   await expect(generos.getByText('Action')).toBeVisible();
