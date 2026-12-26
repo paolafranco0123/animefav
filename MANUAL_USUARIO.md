@@ -32,7 +32,12 @@ Para probar la web sin registrarte, entra con `demo@animefav.example` y la contr
 3. Pulsa Enter o el botón buscar
 4. Haz clic en cualquier anime para ver su detalle
 
-También puedes filtrar por tipo (TV, película, OVA) y estado (en emisión, finalizado).
+Con **Filtros** puedes acotar por tipo, estado, año, nota mínima y género. Los que tengas puestos se ven debajo: pulsa uno para quitarlo.
+
+En cada portada, el botón **+** añade el anime a una de tus listas sin abrir su ficha.
+
+### Inicio
+En **Sigue viendo** están los tres últimos animes que has visto, con su **+1**. Debajo tienes tus listas, los animes mejor valorados y los de esta temporada.
 
 ---
 
@@ -45,9 +50,9 @@ Al entrar en un anime puedes ver:
 - Animes relacionados
 
 Desde esta página puedes:
-- **Añadir a una lista** — botón rosa "Añadir a lista"
+- **Añadir a una lista** — pulsa **Añadir a lista** y elige la lista
 - **Puntuar** — haz clic en las estrellas del 1 al 10
-- **Escribir una reseña** — haz clic en el área de reseña
+- **Escribir una reseña** — pulsa **Escribe tu reseña**
 
 La ficha se puede ver sin cuenta, pero para todo lo anterior hay que iniciar sesión.
 
@@ -125,8 +130,7 @@ En **Mis favoritos** puedes elegir un anime y un personaje: pulsa **Elegir**, bu
 ### Cambiar el avatar
 1. Ve a tu perfil
 2. Haz clic en el icono del lápiz sobre tu avatar
-3. Elige un anime de las pestañas
-4. Haz clic en el personaje que quieras
+3. En **Personajes**, elige un anime y haz clic en el personaje que quieras. En **Subir foto** puedes usar una tuya
 
 ---
 
@@ -134,15 +138,17 @@ En **Mis favoritos** puedes elegir un anime y un personaje: pulsa **Elegir**, bu
 
 En la sección **Stats** puedes ver:
 - Resumen general de tu actividad
+- Cuántos animes tienes en cada lista
 - Géneros que más has visto
-- Distribución de tus puntuaciones
-- Tiempo total invertido en anime
+- Qué notas pones
+- Animes que has añadido en los últimos seis meses
+- Todos los que has puntuado
 
 ---
 
 ## 7. Calendario
 
-En **Calendario** puedes ver los animes que estás viendo actualmente y qué día de la semana emiten su próximo episodio.
+En **Calendario** puedes ver los animes que estás viendo actualmente y qué día y a qué hora (de España) sale su próximo episodio, del más cercano al más lejano. También te dice si estás al día o cuántos tienes sin ver.
 
 ---
 
@@ -161,4 +167,4 @@ Desde el panel puedes:
 
 ## 9. Cerrar sesión
 
-Haz clic en tu avatar o nombre en la esquina superior derecha y selecciona **Cerrar sesión**.
+Haz clic en el icono de salida de la esquina superior derecha. En el móvil, abre el menú y pulsa **Cerrar sesión**. También puedes hacerlo desde tu perfil.

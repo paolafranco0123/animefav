@@ -1,6 +1,6 @@
 const VARIANTES = {
   rosa: 'bg-rosa text-tinta hover:bg-rosa-claro',
-  papel: 'bg-white text-tinta hover:bg-sol',
+  papel: 'bg-white text-tinta hover:bg-sol aria-pressed:hover:bg-white',
   linea: 'border-2 border-linea text-white hover:border-white',
 };
 

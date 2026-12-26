@@ -79,7 +79,7 @@ export default function Navbar() {
                   }`}
                 >
                   {user.avatar ? (
-  <img src={user.avatar} alt="avatar" className="w-6 h-6 rounded-full object-cover" />
+  <img src={user.avatar} alt="avatar" className="w-7 h-7 border-2 border-white object-cover" />
 ) : (
   <User size={15} />
 )}
@@ -88,20 +88,20 @@ export default function Navbar() {
                 <button
                   onClick={handleLogout}
                   aria-label="Cerrar sesión"
-                  className="p-2 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-900/10 transition-colors"
+                  className="grid place-items-center w-11 h-11 text-humo hover:text-white transition-colors"
                 >
                   <LogOut size={15} />
                 </button>
               </>
             ) : (
-              <Link href="/login" className="bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+              <Link href="/login" className="inline-flex items-center min-h-11 px-5 bg-rosa text-tinta font-black hover:bg-rosa-claro transition-colors">
                 Iniciar sesión
               </Link>
             )}
           </div>
 
           {/* Botón menú móvil */}
-          <button onClick={() => setMenuOpen(!menuOpen)} aria-label="Menú" aria-expanded={menuOpen} className="lg:hidden text-gray-400 hover:text-white p-2">
+          <button onClick={() => setMenuOpen(!menuOpen)} aria-label="Menú" aria-expanded={menuOpen} className="lg:hidden grid place-items-center w-11 h-11 -mr-2 text-white hover:text-rosa-claro">
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
@@ -109,7 +109,7 @@ export default function Navbar() {
 
       {/* Menú móvil */}
       {menuOpen && (
-        <div className="lg:hidden border-t border-gray-800 bg-gray-950 px-4 py-3 space-y-1">
+        <div className="lg:hidden border-y-4 border-white bg-tinta px-4 py-3 space-y-1">
           {NAV_LINKS.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
@@ -125,7 +125,7 @@ export default function Navbar() {
               {label}
             </Link>
           ))}
-          <div className="border-t border-gray-800 pt-2 mt-2">
+          <div className="border-t-2 border-linea pt-2 mt-2">
             {user ? (
               <>
               {user.rol === 'admin' && (
@@ -135,18 +135,18 @@ export default function Navbar() {
               )}
               <Link href="/profile" onClick={() => setMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 text-sm text-humo hover:text-white hover:bg-white/5">
   {user.avatar ? (
-    <img src={user.avatar} alt="avatar" className="w-6 h-6 rounded-full object-cover" />
+    <img src={user.avatar} alt="avatar" className="w-7 h-7 border-2 border-white object-cover" />
   ) : (
     <User size={16} />
   )}
   {user.nombre}
                 </Link>
-                <button onClick={handleLogout} className="flex items-center gap-3 px-3 py-2.5 text-sm text-gray-500 hover:text-red-400 w-full">
+                <button onClick={handleLogout} className="flex items-center gap-3 px-3 min-h-11 font-bold text-humo hover:text-white w-full">
                   <LogOut size={16} />Cerrar sesión
                 </button>
               </>
             ) : (
-              <Link href="/login" onClick={() => setMenuOpen(false)} className="flex items-center justify-center bg-rose-600 text-white text-sm font-medium px-4 py-2.5 rounded-lg">
+              <Link href="/login" onClick={() => setMenuOpen(false)} className="flex items-center justify-center min-h-11 px-4 bg-rosa text-tinta font-black">
                 Iniciar sesión
               </Link>
             )}

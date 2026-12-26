@@ -36,7 +36,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="es">
-      <body className={`${geist.variable} ${dela.variable} ${saludo.variable} ${zen.variable} antialiased bg-gray-950 text-white`}>
+      <body className={`${geist.variable} ${dela.variable} ${saludo.variable} ${zen.variable} antialiased bg-tinta text-white`}>
         <Providers>
           {children}
           <Footer />

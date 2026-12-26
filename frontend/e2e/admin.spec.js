@@ -47,3 +47,22 @@ test('un administrador sí puede entrar', async ({ entrarComo }) => {
   await expect(page.getByRole('button', { name: /Usuarios/ })).toBeVisible();
   await expect(page).toHaveURL('/admin');
 });
+
+test('eliminar una cuenta pide confirmación', async ({ entrarComo }) => {
+  const nombre = `Pasajera${Date.now()}`;
+  await entrarComo(nombre);
+  const { page } = await entrarComo('Jefa', 'admin');
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Usuarios', exact: true }).click();
+  await page.getByPlaceholder('Buscar por nombre o email...').fill(nombre);
+
+  const eliminar = page.getByRole('button', { name: `Eliminar a ${nombre}` });
+  await eliminar.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  await expect(eliminar).toBeVisible();
+
+  await eliminar.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar', exact: true }).click();
+  await expect(page.getByText('Usuario eliminado')).toBeVisible();
+  await expect(eliminar).toHaveCount(0);
+});
