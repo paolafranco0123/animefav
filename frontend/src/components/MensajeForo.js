@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { adminAPI, foroAPI } from '@/lib/api';
+import Boton from '@/components/Boton';
 import { Avatar } from '@/components/Usuario';
 import TextoPlano from '@/components/TextoPlano';
 import { FormularioForo, LIMITES, fechaHora, mensajeDeError, puedeEscribir } from '@/components/Foro';
@@ -12,15 +13,15 @@ import { FormularioForo, LIMITES, fechaHora, mensajeDeError, puedeEscribir } fro
 function Autor({ autor }) {
   const contenido = (
     <>
-      <Avatar usuario={autor} className="w-8 h-8 text-xs" />
+      <Avatar usuario={autor} />
       <span className="min-w-0">
-        <span className="block text-white text-sm font-semibold truncate">{autor.nombre}</span>
-        {autor.username && <span className="block text-gray-500 text-xs truncate">@{autor.username}</span>}
+        <span className="block font-bold truncate">{autor.nombre}</span>
+        {autor.username && <span className="block text-sm font-medium text-humo truncate">@{autor.username}</span>}
       </span>
     </>
   );
-  const clase = 'flex items-center gap-2.5 min-w-0';
-  return autor.username ? <Link href={`/u/${autor.username}`} className={`${clase} hover:opacity-80`}>{contenido}</Link> : <div className={clase}>{contenido}</div>;
+  const clase = 'flex items-center gap-3 min-w-0';
+  return autor.username ? <Link href={`/u/${autor.username}`} className={`${clase} hover:text-rosa-claro`}>{contenido}</Link> : <div className={clase}>{contenido}</div>;
 }
 
 function FormularioReporte({ mensajeId, onHecho, onCancelar }) {
@@ -33,7 +34,7 @@ function FormularioReporte({ mensajeId, onHecho, onCancelar }) {
     },
   });
   return (
-    <form onSubmit={(e) => { e.preventDefault(); reportar.mutate(); }} className="mt-4 space-y-2">
+    <form onSubmit={(e) => { e.preventDefault(); reportar.mutate(); }} className="grid gap-3 mt-4">
       <input
         autoFocus
         aria-label="Motivo del reporte"
@@ -41,12 +42,12 @@ function FormularioReporte({ mensajeId, onHecho, onCancelar }) {
         value={motivo}
         onChange={(e) => setMotivo(e.target.value)}
         maxLength={LIMITES.motivo.max}
-        className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white placeholder-gray-600 text-sm focus:outline-none focus:border-rose-500/50"
+        className="campo w-full bg-tinta"
       />
-      {reportar.error && <p role="alert" className="text-rose-400 text-sm">{mensajeDeError(reportar.error, 'No se ha podido enviar el reporte')}</p>}
-      <div className="flex gap-4">
-        <button type="submit" disabled={motivo.trim().length < LIMITES.motivo.min || reportar.isPending} className="text-xs text-rose-400 hover:text-rose-300 disabled:opacity-40">Enviar reporte</button>
-        <button type="button" onClick={onCancelar} className="text-xs text-gray-500 hover:text-white">Cancelar</button>
+      {reportar.error && <p role="alert" className="font-medium text-rosa-claro">{mensajeDeError(reportar.error, 'No se ha podido enviar el reporte')}</p>}
+      <div className="flex flex-wrap gap-3">
+        <Boton type="submit" disabled={motivo.trim().length < LIMITES.motivo.min || reportar.isPending}>Enviar reporte</Boton>
+        <Boton variante="linea" onClick={onCancelar}>Cancelar</Boton>
       </div>
     </form>
   );
@@ -84,13 +85,13 @@ export default function MensajeForo({ mensaje, hilo, user, onCambio }) {
   });
   const esAdmin = user?.rol === 'admin';
 
-  const accion = 'text-xs text-gray-500 hover:text-white transition-colors disabled:opacity-50';
+  const accion = 'min-h-11 font-bold text-humo hover:text-white transition-colors disabled:opacity-50';
 
   if (mensaje.estado !== 'visible') {
     return (
-      <article className="bg-gray-900/50 border border-gray-800 rounded-2xl p-5 flex flex-wrap justify-between gap-3">
-        <p className="text-gray-500 text-sm italic">{mensaje.estado === 'oculto' ? 'Mensaje ocultado por la moderación' : 'Mensaje eliminado'}</p>
-        <time dateTime={mensaje.fecha} className="text-gray-600 text-xs">{fechaHora(mensaje.fecha)}</time>
+      <article className="border-2 border-linea p-4 lg:p-5 flex flex-wrap justify-between gap-x-4 gap-y-1">
+        <p className="text-humo font-medium">{mensaje.estado === 'oculto' ? 'Mensaje ocultado por la moderación' : 'Mensaje eliminado'}</p>
+        <time dateTime={mensaje.fecha} className="text-sm text-humo font-medium">{fechaHora(mensaje.fecha)}</time>
         {esAdmin && mensaje.estado === 'oculto' && (
           <button type="button" disabled={ocultar.isPending} onClick={() => ocultar.mutate(false)} className={`${accion} w-full text-left`}>Volver a mostrar</button>
         )}
@@ -99,10 +100,11 @@ export default function MensajeForo({ mensaje, hilo, user, onCambio }) {
   }
 
   return (
-    <article className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+    // El mensaje que abre el hilo lleva el marco blanco
+    <article className={`bg-panel p-4 lg:p-5 ${mensaje.es_respuesta ? '' : 'border-4 border-white'}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         {mensaje.autor && <Autor autor={mensaje.autor} />}
-        <p className="text-gray-600 text-xs"><time dateTime={mensaje.fecha}>{fechaHora(mensaje.fecha)}</time>{mensaje.editado && ' · editado'}</p>
+        <p className="text-sm text-humo font-medium"><time dateTime={mensaje.fecha}>{fechaHora(mensaje.fecha)}</time>{mensaje.editado && ' (editado)'}</p>
       </div>
 
       {editando ? (
@@ -121,11 +123,11 @@ export default function MensajeForo({ mensaje, hilo, user, onCambio }) {
       )}
 
       {mensaje.es_mio && !editando && (
-        <div className="flex items-center gap-4 mt-4">
+        <div className="flex flex-wrap items-center gap-x-5 mt-2">
           {confirmando ? (
             <>
-              <span className="text-xs text-gray-400">¿Eliminar este mensaje?</span>
-              <button type="button" disabled={eliminar.isPending} onClick={() => eliminar.mutate()} className="text-xs text-rose-400 hover:text-rose-300 disabled:opacity-50">Sí, eliminar</button>
+              <span className="w-full font-medium">¿Eliminar este mensaje?</span>
+              <button type="button" disabled={eliminar.isPending} onClick={() => eliminar.mutate()} className="min-h-11 font-bold text-rosa-claro hover:text-white disabled:opacity-50">Sí, eliminar</button>
               <button type="button" onClick={() => setConfirmando(false)} className={accion}>Cancelar</button>
             </>
           ) : (
@@ -138,9 +140,9 @@ export default function MensajeForo({ mensaje, hilo, user, onCambio }) {
       )}
 
       {!mensaje.es_mio && (
-        <div className="flex items-center gap-4 mt-4">
+        <div className="flex flex-wrap items-center gap-x-5 mt-2">
           {puedeEscribir(user) && reporte === null && <button type="button" onClick={() => setReporte('escribiendo')} className={accion}>Reportar</button>}
-          {reporte === 'enviado' && <span className="text-xs text-gray-600">Reportado</span>}
+          {reporte === 'enviado' && <span className="text-humo font-medium">Reportado</span>}
           {esAdmin && <button type="button" disabled={ocultar.isPending} onClick={() => ocultar.mutate(true)} className={accion}>Ocultar</button>}
         </div>
       )}

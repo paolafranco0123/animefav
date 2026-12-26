@@ -14,7 +14,7 @@ const esEnlace = (valor) => {
 // convierte son las direcciones https, y se ve siempre la dirección real a la que llevan.
 export default function TextoPlano({ children }) {
   return (
-    <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+    <p className="font-medium leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
       {children.split(ENLACES).map((trozo, i) => {
         const cola = trozo.match(COLA)?.[0] ?? '';
         const direccion = trozo.slice(0, trozo.length - cola.length);
@@ -22,7 +22,7 @@ export default function TextoPlano({ children }) {
         if (i % 2 === 0 || !esEnlace(direccion)) return <Fragment key={i}>{trozo}</Fragment>;
         return (
           <Fragment key={i}>
-            <a href={direccion} target="_blank" rel="noopener noreferrer nofollow" className="text-rose-400 hover:text-rose-300 underline underline-offset-2">
+            <a href={direccion} target="_blank" rel="noopener noreferrer nofollow" className="text-rosa-claro hover:text-white underline underline-offset-4">
               {direccion}
             </a>
             {cola}
