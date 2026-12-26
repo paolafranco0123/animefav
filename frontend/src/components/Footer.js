@@ -1,8 +1,8 @@
 export default function Footer() {
   return (
-    <footer className="border-t border-gray-800 bg-gray-950 py-6 text-center text-xs text-gray-500">
+    <footer className="border-t border-linea bg-tinta py-6 text-center text-sm text-humo font-texto">
       Datos de anime proporcionados por{' '}
-      <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" className="text-rose-400 hover:text-rose-300 underline">
+      <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" className="text-rosa-claro hover:text-white underline">
         AniList
       </a>
     </footer>

@@ -27,15 +27,12 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="sticky top-0 z-50 bg-gray-950/90 backdrop-blur-md border-b border-gray-800/60">
+    <nav className="sticky top-0 z-50 bg-tinta font-texto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
 
           {/* Logo */}
-          <Link href="/" className="text-xl font-black tracking-tight shrink-0">
-            <span className="text-white">Anime</span>
-            <span className="text-rose-500">Fav</span>
-          </Link>
+          <Link href="/" className="font-titulo text-xl text-white shrink-0">AnimeFav</Link>
 
           {/* Links desktop — iconos + texto */}
         
@@ -44,10 +41,10 @@ export default function Navbar() {
               <Link
                 key={href}
                 href={href}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-2 text-sm font-medium transition-colors ${
                   pathname === href
-                    ? 'bg-rose-600/15 text-rose-400'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    ? 'bg-rosa text-tinta font-black'
+                    : 'text-humo hover:text-white hover:bg-white/5'
                 }`}
               >
                 <Icon size={15} />
@@ -63,10 +60,10 @@ export default function Navbar() {
                 {user.rol === 'admin' && (
   <Link
     href="/admin"
-    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm transition-colors ${
+    className={`flex items-center gap-1.5 px-3 py-2 text-sm transition-colors ${
       pathname === '/admin'
-        ? 'bg-rose-600/15 text-rose-400'
-        : 'text-gray-400 hover:text-white hover:bg-white/5'
+        ? 'bg-rosa text-tinta font-black'
+        : 'text-humo hover:text-white hover:bg-white/5'
     }`}
   >
     <Shield size={15} />
@@ -75,10 +72,10 @@ export default function Navbar() {
 )}
                 <Link
                   href="/profile"
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
+                  className={`flex items-center gap-2 px-3 py-2 text-sm transition-colors ${
                     pathname === '/profile'
-                      ? 'bg-rose-600/15 text-rose-400'
-                      : 'text-gray-400 hover:text-white hover:bg-white/5'
+                      ? 'bg-rosa text-tinta font-black'
+                      : 'text-humo hover:text-white hover:bg-white/5'
                   }`}
                 >
                   {user.avatar ? (
@@ -118,10 +115,10 @@ export default function Navbar() {
               key={href}
               href={href}
               onClick={() => setMenuOpen(false)}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+              className={`flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-colors ${
                 pathname === href
-                  ? 'bg-rose-600/15 text-rose-400'
-                  : 'text-gray-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-rosa text-tinta font-black'
+                  : 'text-humo hover:text-white hover:bg-white/5'
               }`}
             >
               <Icon size={16} />
@@ -132,11 +129,11 @@ export default function Navbar() {
             {user ? (
               <>
               {user.rol === 'admin' && (
-                <Link href="/admin" onClick={() => setMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5">
+                <Link href="/admin" onClick={() => setMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 text-sm text-humo hover:text-white hover:bg-white/5">
                   <Shield size={16} />Admin
                 </Link>
               )}
-              <Link href="/profile" onClick={() => setMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5">
+              <Link href="/profile" onClick={() => setMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 text-sm text-humo hover:text-white hover:bg-white/5">
   {user.avatar ? (
     <img src={user.avatar} alt="avatar" className="w-6 h-6 rounded-full object-cover" />
   ) : (
@@ -144,7 +141,7 @@ export default function Navbar() {
   )}
   {user.nombre}
                 </Link>
-                <button onClick={handleLogout} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-500 hover:text-red-400 w-full">
+                <button onClick={handleLogout} className="flex items-center gap-3 px-3 py-2.5 text-sm text-gray-500 hover:text-red-400 w-full">
                   <LogOut size={16} />Cerrar sesión
                 </button>
               </>

@@ -22,9 +22,10 @@ export default function Providers({ children }) {
           containerStyle={{ top: 72 }} // debajo del menú, para no tapar sus botones
           toastOptions={{
             style: {
-              background: '#1f2937',
-              color: '#f9fafb',
-              border: '1px solid #374151'
+              background: 'var(--color-panel)',
+              color: '#fff',
+              border: '2px solid #fff',
+              borderRadius: 0
             }
           }}
         />

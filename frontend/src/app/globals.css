@@ -1,8 +1,31 @@
 @import "tailwindcss";
 
+/* Sistema de diseño «Viñetas»
+   Colores: tinta de fondo, blanco para marcos y texto, rosa para lo que se pulsa o se cuenta y
+   sol solo para el progreso. humo es el texto secundario.
+   Letra: font-titulo para títulos y números; font-texto para lo demás, nunca por debajo de 14 px.
+   Formas: esquinas rectas y marcos inclinados 5 grados (components/Vineta.js).
+   Espacios: los de Tailwind; 3 dentro de una pieza, 8 entre piezas y 14 entre secciones. */
+@theme {
+  --color-tinta: #0f0c11;
+  --color-panel: #1c1720;
+  --color-linea: #3d3543;
+  --color-humo: #b9aebf;
+  --color-rosa: #ff2e6e;
+  --color-rosa-claro: #ff6a97;
+  --color-sol: #ffe45c;
+}
+
+/* Trama de puntos del manga, para los paneles sin imagen */
+@utility trama-rosa {
+  background-color: var(--color-rosa);
+  background-image: radial-gradient(var(--color-tinta) 24%, transparent 26%);
+  background-size: 7px 7px;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: var(--color-tinta);
+  --foreground: #ededed;
 }
 
 @theme inline {
@@ -10,17 +33,20 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-titulo: var(--font-dela), Arial Black, sans-serif;
+  --font-texto: var(--font-zen), Arial, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* El número de episodios da un golpe al cambiar */
+@media (prefers-reduced-motion: no-preference) {
+  .golpe { animation: golpe 0.25s ease-out; }
+}
+@keyframes golpe {
+  from { transform: scale(1.18); }
 }
