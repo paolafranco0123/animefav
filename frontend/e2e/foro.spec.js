@@ -172,6 +172,6 @@ test('una cuenta recién creada recibe una explicación, y la de demostración n
 
   const demo = await entrarComo('Muestra', 'demo');
   await demo.page.goto(url);
-  await expect(demo.page.getByText('La cuenta de demostración no puede participar en el foro.')).toBeVisible();
+  await expect(demo.page.getByText('Estás en modo demo: puedes leer el foro, pero no participar.')).toBeVisible();
   await expect(demo.page.getByLabel('Tu respuesta')).toHaveCount(0);
 });

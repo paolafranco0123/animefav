@@ -45,7 +45,7 @@ export function Paginacion({ pagina, paginas, onCambiar }) {
 export function SinPermiso({ user }) {
   const caja = 'text-sm text-gray-400 bg-gray-800/50 border border-gray-700/50 rounded-xl px-4 py-3';
   if (!user) return <p className={caja}><Link href="/login" className="text-rose-400 hover:text-rose-300">Inicia sesión</Link> para participar en el foro.</p>;
-  if (user.rol === 'demo') return <p className={caja}>La cuenta de demostración no puede participar en el foro.</p>;
+  if (user.rol === 'demo') return <p className={caja}>Estás en modo demo: puedes leer el foro, pero no participar.</p>;
   return <p className={caja}>No puedes participar en el foro: un administrador te ha bloqueado. Puedes seguir usando el resto de la web.</p>;
 }
 export const puedeEscribir = (user) => Boolean(user) && user.rol !== 'demo' && !user.bloqueado_foro;

@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { listasAPI } from '@/lib/api';
 import { getFichas } from '@/lib/anilist';
 import AvisoAnilist from '@/components/AvisoAnilist';
+import { esDemo } from '@/components/AvisoDemo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Plus, Trash2, Edit2, Check, X, Loader2, Eye, CheckCircle, Clock, PauseCircle, XCircle, BookmarkPlus, ChevronLeft, Lock, Globe } from 'lucide-react';
@@ -177,8 +178,8 @@ function ListsContent() {
               role="switch"
               aria-checked={Boolean(listaActiva.publica)}
               aria-label="Lista pública"
-              title={listaActiva.publica ? 'Cualquiera puede verla en tu perfil' : 'Solo la ves tú'}
-              disabled={privacidadMutation.isPending}
+              title={esDemo(user) ? 'En modo demo las listas son siempre privadas' : listaActiva.publica ? 'Cualquiera puede verla en tu perfil' : 'Solo la ves tú'}
+              disabled={privacidadMutation.isPending || esDemo(user)}
               onClick={() => privacidadMutation.mutate({ id: listaActiva.id_lista, publica: !listaActiva.publica })}
               className={`ml-auto flex items-center gap-2 text-xs font-medium px-3 py-2 rounded-xl border transition-colors disabled:opacity-50 ${
                 listaActiva.publica

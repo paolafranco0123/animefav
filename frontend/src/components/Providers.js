@@ -5,6 +5,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { ReactQueryProvider } from '@/lib/queryClient';
 import { Toaster } from 'react-hot-toast';
 import Navbar from '@/components/Navbar';
+import AvisoDemo from '@/components/AvisoDemo';
 
 export default function Providers({ children }) {
   const pathname = usePathname();
@@ -14,6 +15,7 @@ export default function Providers({ children }) {
     <ReactQueryProvider>
       <AuthProvider>
         {showNavbar && <Navbar />}
+        {showNavbar && <AvisoDemo />}
         {children}
         <Toaster
           position="top-right"

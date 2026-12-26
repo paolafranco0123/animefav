@@ -7,6 +7,7 @@ import { animesAPI, listasAPI, puntuacionesAPI, reseniasAPI } from '@/lib/api';
 import { getAnime } from '@/lib/anilist';
 import AvisoAnilist from '@/components/AvisoAnilist';
 import { SeccionForo } from '@/components/Foro';
+import { esDemo } from '@/components/AvisoDemo';
 import { useRouter, useParams } from 'next/navigation';
 import { Star, Plus, Loader2, ChevronLeft, ExternalLink, Tv, Calendar, Users, Heart } from 'lucide-react';
 import Link from 'next/link';
@@ -353,7 +354,9 @@ if (!anime) return (
  {/* Mi reseña */}
 {user && <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6">
   <h2 className="text-white font-bold mb-4">Mi reseña</h2>
-  {!editingReview ? (
+  {esDemo(user) ? (
+    <p className="text-gray-500 text-sm">No puedes publicar reseñas en modo demo.</p>
+  ) : !editingReview ? (
     <div>
       {reviewText ? (
         <div>
@@ -450,12 +453,14 @@ if (miResenia?.id_resenia) {
               <button
                type="button"
                aria-label={`Me gusta (${r.likes})`}
+               disabled={esDemo(user)}
+               title={esDemo(user) ? 'No disponible en modo demo' : undefined}
                onClick={(e) => {
   e.stopPropagation();
   conSesion(() => likeMutation.mutate(Number(r.id_resenia)));
 }}
 
-                className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg transition-all border shrink-0 ${
+                className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg transition-all border shrink-0 disabled:opacity-50 disabled:pointer-events-none ${
                   r.liked
                     ? 'text-rose-400 border-rose-500/30 bg-rose-500/10'
                     : 'text-gray-500 border-gray-700 hover:text-rose-400 hover:border-rose-500/30'

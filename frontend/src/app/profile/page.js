@@ -8,6 +8,7 @@ import { getPersonajes } from '@/lib/anilist';
 import AvisoAnilist from '@/components/AvisoAnilist';
 import { FilaUsuario } from '@/components/Usuario';
 import { MisFavoritos } from '@/components/Favoritos';
+import { esDemo } from '@/components/AvisoDemo';
 import { useRouter } from 'next/navigation';
 import { Clock, Tv, Star, TrendingUp, Loader2, User, Mail, Pencil, X } from 'lucide-react';
 import Link from 'next/link';
@@ -264,13 +265,15 @@ const [nuevoUsername, setNuevoUsername] = useState('');
                   </div>
                 )}
               </div>
-              <button
-                onClick={() => setShowAvatarModal(true)}
-                className="absolute -bottom-1 -right-1 bg-rose-600 hover:bg-rose-700 text-white p-1 rounded-full transition-colors shadow-lg"
-                title="Cambiar avatar"
-              >
-                <Pencil size={10} />
-              </button>
+              {!esDemo(user) && (
+                <button
+                  onClick={() => setShowAvatarModal(true)}
+                  className="absolute -bottom-1 -right-1 bg-rose-600 hover:bg-rose-700 text-white p-1 rounded-full transition-colors shadow-lg"
+                  title="Cambiar avatar"
+                >
+                  <Pencil size={10} />
+                </button>
+              )}
             </div>
             <div className="flex-1 min-w-[180px]">
              {editandoNombre ? (
@@ -314,19 +317,21 @@ const [nuevoUsername, setNuevoUsername] = useState('');
 ) : (
   <div className="flex items-center gap-2">
     <h1 className="text-2xl font-black text-white">{user.nombre}</h1>
-    <button
+    {!esDemo(user) && <button
       onClick={() => { setNuevoNombre(user.nombre); setNuevoUsername(user.username || ''); setEditandoNombre(true); }}
       className="text-gray-600 hover:text-rose-400 transition-colors"
       title="Editar perfil"
     >
       <Pencil size={14} />
-    </button>
+    </button>}
   </div>
 )}
               {user.username ? (
                 <p className="text-sm flex flex-wrap gap-x-3">
                   <span className="text-rose-400">@{user.username}</span>
-                  <Link href={`/u/${user.username}`} className="text-gray-500 hover:text-white underline underline-offset-2">Ver mi perfil público</Link>
+                  {esDemo(user)
+                    ? <span className="text-gray-500">Sin perfil público en modo demo</span>
+                    : <Link href={`/u/${user.username}`} className="text-gray-500 hover:text-white underline underline-offset-2">Ver mi perfil público</Link>}
                 </p>
               ) : (
                 <p className="text-rose-400 text-sm">Elige un nombre de usuario para tener perfil público</p>

@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { perfilesAPI } from '@/lib/api';
 import { Avatar } from '@/components/Usuario';
 import { FavoritosPublicos } from '@/components/Favoritos';
+import { esDemo } from '@/components/AvisoDemo';
 
 export default function PerfilPublicoPage() {
   const { username } = useParams();
@@ -64,6 +65,8 @@ export default function PerfilPublicoPage() {
             <Link href="/profile" className="text-sm text-gray-400 hover:text-white border border-gray-700 px-4 py-2 rounded-xl transition-colors">
               Editar mi perfil
             </Link>
+          ) : esDemo(user) ? (
+            <p className="text-gray-500 text-sm">No puedes seguir a nadie en modo demo</p>
           ) : (
             <button
               onClick={() => (user ? seguirMutation.mutate() : router.push('/login'))}
