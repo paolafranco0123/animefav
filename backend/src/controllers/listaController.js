@@ -172,6 +172,38 @@ const removeAnimeFromList = async (req, res) => {
   }
 };
 
+// Mover un anime a otra lista del mismo usuario
+const moveAnime = async (req, res) => {
+  try {
+    const { id, animeId } = req.params;
+    const { destino, episodios } = req.body;
+
+    const [lista, listaDestino] = await Promise.all([Lista.findById(id, req.user.id), Lista.findById(destino, req.user.id)]);
+    if (!lista || !listaDestino) {
+      return res.status(404).json({ error: 'Lista no encontrada' });
+    }
+    if (lista.id_lista === listaDestino.id_lista) {
+      return res.status(400).json({ error: 'El anime ya está en esa lista' });
+    }
+
+    // En "Completed" quedan vistos todos los episodios, igual que al añadirlo
+    const total = listaDestino.nombre === 'Completed'
+      ? episodios || (await Anime.findById(animeId))?.num_episodios || null
+      : null;
+    const movidos = await Lista.moverAnime(id, animeId, destino, total);
+    if (movidos === null) {
+      return res.status(400).json({ error: 'El anime ya está en esa lista' });
+    }
+    if (movidos === 0) {
+      return res.status(404).json({ error: 'El anime no está en esta lista' });
+    }
+    res.json({ message: 'Anime movido', destino });
+  } catch (error) {
+    console.error('Error en moveAnime:', error);
+    res.status(500).json({ error: 'Error al mover el anime' });
+  }
+};
+
 // Obtener todos los animes de una lista
 const getListAnimes = async (req, res) => {
   try {
@@ -247,6 +279,7 @@ module.exports = {
   deleteList,
   addAnimeToList,
   removeAnimeFromList,
+  moveAnime,
   getListAnimes,
   updateProgress
 };

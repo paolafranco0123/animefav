@@ -70,6 +70,60 @@ describe('Validación de listas y animes', () => {
     await db.execute('DELETE FROM Lista WHERE id_lista = ?', [insertId]);
   });
 
+  describe('mover un anime a otra lista', () => {
+    let origen;
+    let ids;
+    const nuevaLista = async (nombre, dueno = userId) =>
+      (await db.execute('INSERT INTO Lista (nombre, id_usuario) VALUES (?, ?)', [nombre, dueno]))[0].insertId;
+    const mover = (datos) => conSesion(request(app).patch(`/api/listas/${origen}/animes/${animeId}/mover`)).send(datos);
+    const contenido = async () => (await db.query('SELECT id_lista, episodios_vistos FROM Lista_Anime WHERE id_lista IN (?) ORDER BY id_lista', [ids]))[0];
+
+    beforeEach(async () => {
+      origen = await nuevaLista('Origen');
+      ids = [origen];
+      await db.execute('INSERT INTO Lista_Anime (id_lista, id_anime, episodios_vistos) VALUES (?, ?, 5)', [origen, animeId]);
+    });
+    afterEach(() => db.query('DELETE FROM Lista WHERE id_lista IN (?)', [ids]));
+
+    it.each([
+      ['On-Hold', {}, 5],
+      ['On-Hold', { episodios: 24 }, 5],
+      ['Completed', { episodios: 24 }, 24],
+      ['Completed', {}, 12],
+    ])('a %s con %j: quedan %i episodios vistos y desaparece de la primera', async (nombre, datos, vistos) => {
+      const destino = await nuevaLista(nombre);
+      ids.push(destino);
+      expect((await mover({ destino, ...datos })).status).toBe(200);
+      expect(await contenido()).toEqual([{ id_lista: destino, episodios_vistos: vistos }]);
+    });
+
+    it('si ya está en la otra lista, responde 400 y no cambia nada', async () => {
+      const destino = await nuevaLista('Destino');
+      ids.push(destino);
+      await db.execute('INSERT INTO Lista_Anime (id_lista, id_anime, episodios_vistos) VALUES (?, ?, 2)', [destino, animeId]);
+      expect((await mover({ destino })).status).toBe(400);
+      expect(await contenido()).toEqual([{ id_lista: origen, episodios_vistos: 5 }, { id_lista: destino, episodios_vistos: 2 }]);
+    });
+
+    it('no deja moverlo a la lista de otra persona, ni sin destino, ni a la misma lista', async () => {
+      const otro = `otra_${email}`;
+      const [{ insertId }] = await db.execute('INSERT INTO Usuario (nombre, email, password, rol) VALUES (?, ?, ?, ?)', ['Otra', otro, 'x', 'user']);
+      const ajena = await nuevaLista('Ajena', insertId);
+      expect((await mover({ destino: ajena })).status).toBe(404);
+      expect((await mover({})).status).toBe(400);
+      expect((await mover({ destino: origen })).status).toBe(400);
+      expect(await contenido()).toEqual([{ id_lista: origen, episodios_vistos: 5 }]);
+      await db.execute('DELETE FROM Usuario WHERE email = ?', [otro]);
+    });
+
+    it('responde 404 si el anime no está en la lista de origen', async () => {
+      const destino = await nuevaLista('Destino');
+      ids.push(destino);
+      await db.execute('DELETE FROM Lista_Anime WHERE id_lista = ?', [origen]);
+      expect((await mover({ destino })).status).toBe(404);
+    });
+  });
+
   it('edita solo los campos enviados de un anime', async () => {
     expect((await editarAnime({ num_episodios: 24 })).status).toBe(200);
     expect(await leerAnime()).toMatchObject({ titulo: email, descripcion: 'Original', num_episodios: 24 });

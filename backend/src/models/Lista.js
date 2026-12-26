@@ -116,6 +116,21 @@ class Lista {
     return result.affectedRows;
   }
   
+  // Pasar un anime a otra lista en un solo paso, con su progreso (o con el que se indique).
+  // Devuelve null si ya estaba en la lista de destino.
+  static async moverAnime(listaId, animeId, destinoId, episodiosVistos = null) {
+    try {
+      const [result] = await db.execute(
+        'UPDATE Lista_Anime SET id_lista = ?, episodios_vistos = COALESCE(?, episodios_vistos) WHERE id_lista = ? AND id_anime = ?',
+        [destinoId, episodiosVistos, listaId, animeId]
+      );
+      return result.affectedRows;
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') return null;
+      throw error;
+    }
+  }
+
   // Obtener todos los animes de una lista
   static async getAnimes(listaId) {
     const query = `

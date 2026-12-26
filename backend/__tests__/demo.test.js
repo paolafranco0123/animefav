@@ -136,10 +136,14 @@ describe('Lo que sí puede hacer', () => {
 
   it('crear, editar y borrar listas, llenarlas, puntuar y elegir favoritos', async () => {
     const { listaId } = (await comoDemo('post', '/listas', { nombre: 'Mi prueba' })).body;
+    const otra = (await comoDemo('post', '/listas', { nombre: 'Otra prueba' })).body.listaId;
     const pasos = [
       ['put', `/listas/${listaId}`, { nombre: 'Otro nombre' }],
       ['post', `/listas/${listaId}/animes`, { animeId }],
       ['patch', `/listas/${listaId}/animes/${animeId}/progress`, { episodios_vistos: 3 }],
+      ['patch', `/listas/${listaId}/animes/${animeId}/mover`, { destino: otra }],
+      ['patch', `/listas/${otra}/animes/${animeId}/mover`, { destino: listaId }],
+      ['delete', `/listas/${otra}`],
       ['post', `/puntuaciones/animes/${animeId}/rate`, { valor: 9 }],
       ['delete', `/puntuaciones/animes/${animeId}/rate`],
       ['put', '/users/favoritos/anime', { anilistId: 1, nombre: 'Cowboy Bebop', imagen: null }],

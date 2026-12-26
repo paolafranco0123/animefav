@@ -10,7 +10,7 @@ const PERMITIDO = [
   ['PUT|DELETE', /^\/listas\/\d+$/], // sin /privacidad: sus listas no pueden hacerse públicas
   ['POST', /^\/listas\/\d+\/animes$/],
   ['DELETE', /^\/listas\/\d+\/animes\/\d+$/],
-  ['PATCH', /^\/listas\/\d+\/animes\/\d+\/progress$/],
+  ['PATCH', /^\/listas\/\d+\/animes\/\d+\/(progress|mover)$/],
   ['POST|DELETE', /^\/puntuaciones\/animes\/\d+\/rate$/],
   ['POST', /^\/animes\/anilist$/],
   ['DELETE', /^\/foro\/mensajes\/\d+$/], // solo retira los suyos

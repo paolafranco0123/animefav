@@ -8,7 +8,7 @@ const listaController = require('../controllers/listaController');
 const authMiddleware = require('../middleware/auth');
 const validar = require('../middleware/validar');
 const { progreso } = require('../validation/valores');
-const { crearLista, editarLista, privacidadLista, anadirAnime } = require('../validation/listas');
+const { crearLista, editarLista, privacidadLista, anadirAnime, moverAnime } = require('../validation/listas');
 
 // Todas las rutas requieren autenticación
 router.use(authMiddleware);
@@ -25,6 +25,7 @@ router.delete('/:id', listaController.deleteList);
 router.get('/:id/animes', listaController.getListAnimes);
 router.post('/:id/animes', validar({ body: anadirAnime }), listaController.addAnimeToList);
 router.delete('/:id/animes/:animeId', listaController.removeAnimeFromList);
+router.patch('/:id/animes/:animeId/mover', validar({ body: moverAnime }), listaController.moveAnime);
 router.patch('/:id/animes/:animeId/progress', validar({ body: progreso }), listaController.updateProgress);
 
 module.exports = router;
