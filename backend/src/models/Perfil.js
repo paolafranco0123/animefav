@@ -2,8 +2,9 @@ const db = require('../config/database');
 
 // Lo único que los demás pueden saber de un usuario. No añadir aquí el email ni otros datos privados.
 const CAMPOS_PUBLICOS = 'u.username, u.nombre, u.avatar';
-// Sin verificar el correo o sin nombre de usuario no hay perfil público.
-const CON_PERFIL = 'u.email_verificado = TRUE AND u.username IS NOT NULL';
+// Sin verificar el correo o sin nombre de usuario no hay perfil público. La cuenta demo tampoco lo
+// tiene: cualquiera puede entrar en ella y escribir, por ejemplo, el nombre de su favorito.
+const CON_PERFIL = "u.email_verificado = TRUE AND u.username IS NOT NULL AND u.rol <> 'demo'";
 
 class Perfil {
   // Incluye el id para las consultas internas: el controlador no lo devuelve.

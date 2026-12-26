@@ -11,6 +11,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const { apiLimiter } = require('./middleware/rateLimit');
+const modoDemo = require('./middleware/modoDemo');
 
 const app = express();
 
@@ -37,7 +38,7 @@ if (process.env.NODE_ENV === 'production') {
 app.use(helmet());
 // Solo nuestra web. Sin FRONTEND_URL no se permite ningún origen.
 app.use(cors({ origin: [process.env.FRONTEND_URL].filter(Boolean) }));
-app.use('/api', apiLimiter);
+app.use('/api', apiLimiter, modoDemo);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
