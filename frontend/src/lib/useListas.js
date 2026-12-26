@@ -44,7 +44,7 @@ export function useCambiosEnListas(listas = []) {
     // Al acabar el último cambio: también dependen de esto las estadísticas, el calendario y el perfil.
     onSettled: () => {
       if (cliente.isMutating({ mutationKey: ['cambio-en-lista'] }) === 1) {
-        cliente.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] !== 'fichas' });
+        cliente.invalidateQueries({ predicate: ({ queryKey }) => !['fichas', 'emisiones'].includes(queryKey[0]) });
       }
     }
   });

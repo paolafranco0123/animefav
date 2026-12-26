@@ -7,8 +7,8 @@ import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI } from '@/lib/api';
-import { getFichas } from '@/lib/anilist';
 import { ordenarListas, porUltimoVisto } from '@/lib/listas';
+import { useDatosAnime } from '@/lib/useDatosAnime';
 import { useCambiosEnListas, useOrdenFijo } from '@/lib/useListas';
 import Boton from '@/components/Boton';
 import ListaAbierta from './ListaAbierta';
@@ -32,10 +32,7 @@ function VistaGeneral({ listas }) {
   const viendo = listas.find((l) => l.nombre === 'Watching');
   const enMarcha = useOrdenFijo(animesDe(viendo), porUltimoVisto, 'visto')?.slice(0, EN_PORTADA);
 
-  // El total de episodios no está en nuestra base de datos: se pide a AniList
-  const ids = (enMarcha || []).map((a) => a.anilist_id).filter(Boolean).sort((a, b) => a - b);
-  const { data: fichas } = useQuery({ queryKey: ['fichas', ids], queryFn: () => getFichas(ids), enabled: ids.length > 0 });
-  const totalDe = (anime) => fichas?.[anime.anilist_id]?.episodios || anime.num_episodios || 0;
+  const { datosDe } = useDatosAnime(enMarcha);
 
   return (
     <>
@@ -49,7 +46,7 @@ function VistaGeneral({ listas }) {
             </Link>
           </div>
           {enMarcha
-            ? <Viendo animes={enMarcha} totalDe={totalDe} onSumar={(anime) => guardarProgreso(viendo, anime, (n) => n + 1, totalDe(anime))} />
+            ? <Viendo animes={enMarcha} datosDe={datosDe} onSumar={(anime) => guardarProgreso(viendo, anime, (n) => n + 1, datosDe(anime).total)} />
             : <div className="h-96" aria-hidden="true" />}
         </section>
       )}

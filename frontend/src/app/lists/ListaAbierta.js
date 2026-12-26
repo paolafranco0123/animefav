@@ -5,9 +5,10 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, Globe, Loader2, Lock, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI } from '@/lib/api';
-import { getFichas } from '@/lib/anilist';
 import { colorLista, contarAnimes, nombreLista, porUltimoVisto } from '@/lib/listas';
+import { useDatosAnime } from '@/lib/useDatosAnime';
 import { useAccionLista, useCambiosEnListas, useOrdenFijo } from '@/lib/useListas';
+import AvisoEmision from '@/components/AvisoEmision';
 import AvisoAnilist from '@/components/AvisoAnilist';
 import { esDemo } from '@/components/AvisoDemo';
 import BarraEpisodios from '@/components/BarraEpisodios';
@@ -53,14 +54,18 @@ function Episodios({ anime, total, onGuardar }) {
   );
 }
 
+const SIN_AVISOS = ['Completed', 'Dropped']; // aquí no interesa que haya episodios nuevos
+
 function Tarjeta({ anime, lista, otras, color, cambios }) {
-  const { total, avance } = anime;
+  const { total, meta, avance } = anime;
   const completada = lista.nombre === 'Completed';
   return (
     <article className="relative flex flex-col gap-3 min-w-0">
-      <Vineta imagen={anime.imagen_portada} alt={anime.titulo} color={color} encuadre="center" className="aspect-[2/3]" />
-      {total
-        ? <BarraEpisodios titulo={anime.titulo} vistos={completada ? total : anime.episodios_vistos} total={total} tramos={13} className="h-4" />
+      <Vineta imagen={anime.imagen_portada} alt={anime.titulo} color={color} encuadre="center" className="aspect-[2/3]">
+        {!SIN_AVISOS.includes(lista.nombre) && <AvisoEmision aviso={anime.aviso} />}
+      </Vineta>
+      {meta
+        ? <BarraEpisodios titulo={anime.titulo} vistos={completada ? meta : anime.episodios_vistos} total={meta} tramos={13} className="h-4" />
         : <div className="h-4" /> /* mismo hueco, para que las tarjetas queden alineadas */}
       {/* El enlace se extiende a toda la tarjeta; los controles van por encima (z-10) */}
       <h2 className="font-black leading-tight line-clamp-2 min-h-[2.5em]">
@@ -92,7 +97,7 @@ function Tarjeta({ anime, lista, otras, color, cambios }) {
             onChange={(e) => cambios.mover(lista, anime, otras.find((l) => l.id_lista === Number(e.target.value)), total)}
             className={`${campo} flex-1 text-sm cursor-pointer`}
           >
-            <option value="" disabled>{avance === 100 && !completada ? 'Terminado: mover a' : 'Mover a'}</option>
+            <option value="" disabled>{Boolean(total) && avance === 100 && !completada ? 'Terminado: mover a' : 'Mover a'}</option>
             {otras.map((l) => <option key={l.id_lista} value={l.id_lista}>{nombreLista(l.nombre)}</option>)}
           </select>
           <button type="button" onClick={() => cambios.quitar(lista, anime)} aria-label={`Quitar ${anime.titulo} de la lista`} className="grid place-items-center w-11 h-11 shrink-0 text-humo hover:text-tinta hover:bg-rosa transition-colors">
@@ -116,14 +121,7 @@ export default function ListaAbierta({ lista, listas }) {
     queryFn: () => listasAPI.getAnimes(lista.id_lista).then((r) => r.data)
   });
 
-  // El total de episodios no está en nuestra base de datos: se pide a AniList
-  const ids = (data || []).map((a) => a.anilist_id).filter(Boolean).sort((a, b) => a - b);
-  const { data: fichas, error: errorFichas, refetch: repetirFichas } = useQuery({
-    queryKey: ['fichas', ids],
-    queryFn: () => getFichas(ids),
-    enabled: ids.length > 0,
-    placeholderData: (anteriores) => anteriores
-  });
+  const { datosDe, cargado, error: errorFichas, refetch: repetirFichas } = useDatosAnime(data);
 
   const privacidad = useAccionLista((publica) => listasAPI.setPrivacidad(lista.id_lista, publica), {
     exito: (publica) => (publica ? 'Ahora la lista es pública' : 'Ahora la lista es privada'),
@@ -131,10 +129,10 @@ export default function ListaAbierta({ lista, listas }) {
   });
 
   const animes = data?.map((a) => {
-    const total = fichas?.[a.anilist_id]?.episodios || a.num_episodios || 0;
-    return { ...a, total, avance: total ? Math.min(100, Math.round((a.episodios_vistos / total) * 100)) : 0 };
+    const datos = datosDe(a);
+    return { ...a, ...datos, avance: datos.meta ? Math.min(100, Math.round((a.episodios_vistos / datos.meta) * 100)) : 0 };
   });
-  const visibles = useOrdenFijo(animes, ORDENES[orden].comparar, `${orden} ${Boolean(fichas)}`)
+  const visibles = useOrdenFijo(animes, ORDENES[orden].comparar, `${orden} ${cargado}`)
     ?.filter((a) => sinAcentos(a.titulo).includes(sinAcentos(busqueda.trim())));
 
   const color = colorLista(lista);
