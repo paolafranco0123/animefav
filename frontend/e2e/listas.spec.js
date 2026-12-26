@@ -321,3 +321,15 @@ test('«¿Qué veo hoy?» elige un pendiente y lo pasa a «Viendo»', async ({ e
   await page.getByRole('button', { name: 'Volver a mis listas' }).click();
   await expect(page.getByRole('region', { name: 'Viendo ahora' }).getByRole('link', { name: segundo })).toBeVisible();
 });
+
+test('desde el inicio se añade un anime a una lista y se sigue viendo', async ({ entrarComo }) => {
+  const { page } = await entrarComo('Casera');
+  await page.goto('/');
+  await page.getByRole('button', { name: `Añadir ${FARO.titulo} a una lista` }).first().click();
+  await page.getByRole('dialog', { name: 'Añadir a una lista' }).getByRole('button', { name: 'Viendo' }).click();
+  await expect(page.getByText(`${FARO.titulo} está ahora en Viendo`)).toBeVisible();
+
+  const sigue = page.getByRole('region', { name: 'Sigue viendo' });
+  await sigue.getByRole('button', { name: `Sumar un episodio a ${FARO.titulo}` }).click();
+  await expect(sigue.getByText('Episodio 1 de 12')).toBeVisible();
+});

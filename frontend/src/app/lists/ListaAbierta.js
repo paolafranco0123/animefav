@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronLeft, Ellipsis, Globe, Loader2, Lock, Star } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI, puntuacionesAPI } from '@/lib/api';
-import { colorLista, contarAnimes, nombreLista, porUltimoVisto } from '@/lib/listas';
+import { colorLista, contarAnimes, estadoDe, nombreLista, porUltimoVisto } from '@/lib/listas';
 import { useDatosAnime } from '@/lib/useDatosAnime';
 import { useAccionLista, useCambiosEnListas, useOrdenFijo } from '@/lib/useListas';
 import AvisoEmision from '@/components/AvisoEmision';
@@ -26,15 +26,8 @@ const ORDENES = {
   nota: { nombre: 'Tu nota', comparar: (a, b) => b.nota - a.nota },
 };
 const sinAcentos = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const campo = 'min-h-11 min-w-0 px-3 bg-panel border-2 border-linea focus:border-white outline-none font-medium placeholder:text-humo';
 
 const SIN_AVISOS = ['Completed', 'Dropped']; // aquí no interesa que haya episodios nuevos
-
-const estadoDe = ({ episodios_vistos: vistos, total, meta }, completada) => {
-  if (completada) return `${total || vistos} episodios vistos`;
-  if (!vistos) return meta ? `Sin empezar, ${meta} ${meta === 1 ? 'episodio' : 'episodios'}` : 'Sin empezar';
-  return meta ? `Episodio ${vistos} de ${meta}` : `Episodio ${vistos}`;
-};
 
 const enPortada = 'absolute z-10 right-0 bottom-0 grid place-items-center w-14 h-14 lg:w-16 lg:h-16 bg-rosa text-tinta border-t-4 border-l-4 border-white font-black text-xl hover:bg-rosa-claro transition-colors focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-tinta';
 
@@ -67,7 +60,7 @@ function Tarjeta({ anime, lista, completado, color, cambios, onOpciones }) {
           {/* El enlace se extiende a toda la tarjeta; los botones van por encima (z-10) */}
           <h2 className="font-black leading-tight line-clamp-2">
             {anime.anilist_id ? (
-              <Link href={`/anime/${anime.anilist_id}`} className="outline-none hover:text-rosa-claro after:absolute after:inset-0 focus-visible:after:outline-3 focus-visible:after:outline-sol focus-visible:after:outline-offset-4">
+              <Link href={`/anime/${anime.anilist_id}`} className="enlace-tarjeta">
                 {titulo}
               </Link>
             ) : titulo}
@@ -166,8 +159,8 @@ export default function ListaAbierta({ lista, listas }) {
       ) : (
         <>
           <div className="flex flex-wrap gap-3 mb-8">
-            <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar en esta lista" placeholder="Buscar en esta lista" className={`${campo} flex-1 basis-56`} />
-            <select value={orden} onChange={(e) => setOrden(e.target.value)} aria-label="Ordenar" className={`${campo} flex-1 basis-full sm:flex-none sm:basis-auto cursor-pointer`}>
+            <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar en esta lista" placeholder="Buscar en esta lista" className="campo flex-1 basis-56" />
+            <select value={orden} onChange={(e) => setOrden(e.target.value)} aria-label="Ordenar" className="campo flex-1 basis-full sm:flex-none sm:basis-auto cursor-pointer">
               {Object.entries(ORDENES).map(([clave, { nombre }]) => <option key={clave} value={clave}>{nombre}</option>)}
             </select>
           </div>

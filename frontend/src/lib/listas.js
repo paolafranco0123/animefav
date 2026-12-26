@@ -33,4 +33,11 @@ export const colorLista = (lista) => (lista.tipo === 'personalizada' ? (COLORES[
 const ultimaVez = (anime) => anime.ultimo_visto || anime.fecha_anadido;
 export const porUltimoVisto = (a, b) => ultimaVez(b).localeCompare(ultimaVez(a));
 
+// En qué punto va un anime. «meta» es el total o, si no se sabe, los episodios emitidos.
+export const estadoDe = ({ episodios_vistos: vistos, total, meta }, completada = false) => {
+  if (completada) return `${total || vistos} episodios vistos`;
+  if (!vistos) return meta ? `Sin empezar, ${meta} ${meta === 1 ? 'episodio' : 'episodios'}` : 'Sin empezar';
+  return meta ? `Episodio ${vistos} de ${meta}` : `Episodio ${vistos}`;
+};
+
 export const contarAnimes = (n) => `${n} ${n === 1 ? 'anime' : 'animes'}`;

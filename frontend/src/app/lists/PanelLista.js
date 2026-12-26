@@ -57,7 +57,7 @@ export default function PanelLista({ lista, animes }) {
       ) : (
         <div className="flex items-baseline justify-between gap-3 mt-3">
           <h3 className="font-titulo text-base sm:text-xl leading-tight min-w-0 break-words">
-            <Link href={`/lists?open=${lista.id_lista}`} className="outline-none hover:text-rosa-claro after:absolute after:inset-0 focus-visible:after:outline-3 focus-visible:after:outline-sol focus-visible:after:outline-offset-4">
+            <Link href={`/lists?open=${lista.id_lista}`} className="enlace-tarjeta">
               {nombreLista(lista.nombre)}
             </Link>
           </h3>

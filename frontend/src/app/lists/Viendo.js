@@ -27,7 +27,7 @@ function EnMarcha({ anime, datos: { total, emitidos, aviso, meta }, tamano, onSu
       <div className={`flex items-start justify-between gap-3 grow ${t.pie}`}>
         <h3 className={`font-titulo leading-tight line-clamp-3 min-w-0 pt-1.5 ${t.titulo}`}>
           {anime.anilist_id ? (
-            <Link href={`/anime/${anime.anilist_id}`} className="outline-none hover:text-rosa-claro after:absolute after:inset-0 focus-visible:after:outline-3 focus-visible:after:outline-sol focus-visible:after:outline-offset-4">
+            <Link href={`/anime/${anime.anilist_id}`} className="enlace-tarjeta">
               {anime.titulo}
             </Link>
           ) : anime.titulo}

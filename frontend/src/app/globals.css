@@ -23,6 +23,17 @@
   background-size: 7px 7px;
 }
 
+/* Campos de formulario, enlaces de texto y el enlace que ocupa toda una tarjeta */
+@utility campo {
+  @apply min-h-11 min-w-0 px-3 bg-panel border-2 border-linea outline-none font-medium placeholder:text-humo focus:border-white;
+}
+@utility enlace {
+  @apply inline-flex items-center min-h-11 font-bold underline underline-offset-4 decoration-2 decoration-rosa hover:text-rosa-claro;
+}
+@utility enlace-tarjeta {
+  @apply outline-none hover:text-rosa-claro after:absolute after:inset-0 focus-visible:after:outline-3 focus-visible:after:outline-sol focus-visible:after:outline-offset-4;
+}
+
 :root {
   --background: var(--color-tinta);
   --foreground: #ededed;
@@ -33,7 +44,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-titulo: var(--font-dela), Arial Black, sans-serif;
+  --font-titulo: var(--font-dela), var(--font-saludo), Arial Black, sans-serif;
   --font-texto: var(--font-zen), Arial, sans-serif;
 }
 
