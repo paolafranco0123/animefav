@@ -6,8 +6,8 @@ import { ChevronLeft, Globe, Loader2, Lock, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI } from '@/lib/api';
 import { getFichas } from '@/lib/anilist';
-import { colorLista, contarAnimes, nombreLista } from '@/lib/listas';
-import { useAccionLista, useCambiosEnListas } from '@/lib/useListas';
+import { colorLista, contarAnimes, nombreLista, porUltimoVisto } from '@/lib/listas';
+import { useAccionLista, useCambiosEnListas, useOrdenFijo } from '@/lib/useListas';
 import AvisoAnilist from '@/components/AvisoAnilist';
 import { esDemo } from '@/components/AvisoDemo';
 import BarraEpisodios from '@/components/BarraEpisodios';
@@ -15,7 +15,8 @@ import Boton from '@/components/Boton';
 import Vineta from '@/components/Vineta';
 
 const ORDENES = {
-  recientes: { nombre: 'Añadidos hace poco' }, // así llegan del backend
+  recientes: { nombre: 'Añadidos hace poco', comparar: () => 0 }, // así llegan del backend
+  vistos: { nombre: 'Vistos hace poco', comparar: porUltimoVisto },
   titulo: { nombre: 'Título', comparar: (a, b) => a.titulo.localeCompare(b.titulo, 'es') },
   progreso: { nombre: 'Más avanzados', comparar: (a, b) => b.avance - a.avance },
 };
@@ -129,12 +130,12 @@ export default function ListaAbierta({ lista, listas }) {
     fallo: 'No se pudo cambiar la privacidad'
   });
 
-  const animes = (data || []).map((a) => {
+  const animes = data?.map((a) => {
     const total = fichas?.[a.anilist_id]?.episodios || a.num_episodios || 0;
     return { ...a, total, avance: total ? Math.min(100, Math.round((a.episodios_vistos / total) * 100)) : 0 };
   });
-  const visibles = animes.filter((a) => sinAcentos(a.titulo).includes(sinAcentos(busqueda.trim())));
-  if (ORDENES[orden].comparar) visibles.sort(ORDENES[orden].comparar);
+  const visibles = useOrdenFijo(animes, ORDENES[orden].comparar, `${orden} ${Boolean(fichas)}`)
+    ?.filter((a) => sinAcentos(a.titulo).includes(sinAcentos(busqueda.trim())));
 
   const color = colorLista(lista);
   const publica = Boolean(lista.publica);

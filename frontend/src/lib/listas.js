@@ -29,4 +29,8 @@ export const COLORES = {
 // Solo las listas creadas por el usuario tienen color propio
 export const colorLista = (lista) => (lista.tipo === 'personalizada' ? (COLORES[lista.color] || COLORES.gray).valor : null);
 
+// Primero lo último que se ha visto; si aún no se ha empezado, cuenta cuándo se añadió
+const ultimaVez = (anime) => anime.ultimo_visto || anime.fecha_anadido;
+export const porUltimoVisto = (a, b) => ultimaVez(b).localeCompare(ultimaVez(a));
+
 export const contarAnimes = (n) => `${n} ${n === 1 ? 'anime' : 'animes'}`;

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { listasAPI } from '@/lib/api';
@@ -16,6 +17,17 @@ const avisarConAccion = (texto, accion, alPulsar) => toast((aviso) => (
     </button>
   </span>
 ), { duration: 8000 });
+
+// Ordena los animes una vez y mantiene cada uno en su sitio aunque cambie su progreso: si no, al dar
+// a +1 saltaría a otra posición y el siguiente clic caería en otro anime. Cambia con la clave.
+export function useOrdenFijo(animes, comparar, clave) {
+  const [fijo, setFijo] = useState(null);
+  if (animes && fijo?.clave !== clave) {
+    setFijo({ clave, puestos: new Map([...animes].sort(comparar).map((a, i) => [a.id_anime, i])) });
+  }
+  const puesto = (a) => fijo?.puestos.get(a.id_anime) ?? -1; // los nuevos, delante
+  return animes && [...animes].sort((a, b) => puesto(a) - puesto(b));
+}
 
 // Cambios en los animes de las listas. Van de uno en uno (scope) para que lleguen en orden al
 // backend aunque se pulse varias veces seguidas.
@@ -43,7 +55,7 @@ export function useCambiosEnListas(listas = []) {
     const vistos = Math.min(Math.max(calcular(actual), 0), total || 9999);
     if (vistos === actual) return;
     cliente.cancelQueries({ queryKey: clave(lista.id_lista) });
-    cliente.setQueryData(clave(lista.id_lista), (animes) => animes?.map((a) => (a.id_anime === anime.id_anime ? { ...a, episodios_vistos: vistos } : a)));
+    cliente.setQueryData(clave(lista.id_lista), (animes) => animes?.map((a) => (a.id_anime === anime.id_anime ? { ...a, episodios_vistos: vistos, ultimo_visto: vistos > actual ? new Date().toISOString() : a.ultimo_visto } : a)));
     cambio.mutate({
       hacer: () => listasAPI.updateProgress(lista.id_lista, anime.id_anime, vistos),
       fallo: 'No se pudo guardar el episodio',

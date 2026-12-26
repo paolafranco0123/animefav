@@ -8,8 +8,8 @@ import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { listasAPI } from '@/lib/api';
 import { getFichas } from '@/lib/anilist';
-import { ordenarListas } from '@/lib/listas';
-import { useCambiosEnListas } from '@/lib/useListas';
+import { ordenarListas, porUltimoVisto } from '@/lib/listas';
+import { useCambiosEnListas, useOrdenFijo } from '@/lib/useListas';
 import Boton from '@/components/Boton';
 import ListaAbierta from './ListaAbierta';
 import NuevaLista from './NuevaLista';
@@ -30,7 +30,7 @@ function VistaGeneral({ listas }) {
   const animesDe = (lista) => (lista?.total_animes ? consultas[listas.indexOf(lista)].data : []);
 
   const viendo = listas.find((l) => l.nombre === 'Watching');
-  const enMarcha = animesDe(viendo)?.slice(0, EN_PORTADA);
+  const enMarcha = useOrdenFijo(animesDe(viendo), porUltimoVisto, 'visto')?.slice(0, EN_PORTADA);
 
   // El total de episodios no está en nuestra base de datos: se pide a AniList
   const ids = (enMarcha || []).map((a) => a.anilist_id).filter(Boolean).sort((a, b) => a - b);

@@ -70,6 +70,20 @@ describe('Validación de listas y animes', () => {
     await db.execute('DELETE FROM Lista WHERE id_lista = ?', [insertId]);
   });
 
+  it('anota cuándo se sumó el último episodio, pero no al corregir a la baja', async () => {
+    const [{ insertId }] = await db.execute('INSERT INTO Lista (nombre, id_usuario) VALUES (?, ?)', ['Viendo ahora', userId]);
+    await db.execute('INSERT INTO Lista_Anime (id_lista, id_anime, episodios_vistos) VALUES (?, ?, 5)', [insertId, animeId]);
+    const ruta = `/api/listas/${insertId}/animes`;
+    const ultimo = async () => (await conSesion(request(app).get(ruta))).body[0].ultimo_visto;
+    const guardar = (n) => conSesion(request(app).patch(`${ruta}/${animeId}/progress`)).send({ episodios_vistos: n });
+    expect(await ultimo()).toBeNull();
+    expect((await guardar(4)).status).toBe(200);
+    expect(await ultimo()).toBeNull();
+    expect((await guardar(6)).status).toBe(200);
+    expect(await ultimo()).toEqual(expect.any(String));
+    await db.execute('DELETE FROM Lista WHERE id_lista = ?', [insertId]);
+  });
+
   describe('mover un anime a otra lista', () => {
     let origen;
     let ids;

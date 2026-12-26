@@ -188,6 +188,7 @@ model ListaAnime {
   idAnime         Int      @map("id_anime")
   fechaAnadido    DateTime @default(now()) @map("fecha_anadido") @db.Timestamp(0)
   episodiosVistos Int      @default(0) @map("episodios_vistos")
+  ultimoVisto     DateTime? @map("ultimo_visto") @db.Timestamp(0)
   lista           Lista    @relation(fields: [idLista], references: [idLista], onDelete: Cascade, onUpdate: NoAction, map: "Lista_Anime_ibfk_1")
   anime           Anime    @relation(fields: [idAnime], references: [idAnime], onDelete: Cascade, onUpdate: NoAction, map: "Lista_Anime_ibfk_2")
 

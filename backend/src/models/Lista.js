@@ -134,7 +134,7 @@ class Lista {
   // Obtener todos los animes de una lista
   static async getAnimes(listaId) {
     const query = `
-      SELECT a.*, la.fecha_anadido, la.episodios_vistos
+      SELECT a.*, la.fecha_anadido, la.episodios_vistos, la.ultimo_visto
       FROM Anime a
       INNER JOIN Lista_Anime la ON a.id_anime = la.id_anime
       WHERE la.id_lista = ?
@@ -145,14 +145,14 @@ class Lista {
     return rows;
   }
 
-  // Actualizar episodios vistos de un anime en una lista
+  // Actualizar episodios vistos de un anime en una lista. Solo cuenta como «visto ahora» si suben.
   static async updateProgress(listaId, animeId, episodiosVistos) {
     const query = `
       UPDATE Lista_Anime
-      SET episodios_vistos = ?
+      SET ultimo_visto = IF(? > episodios_vistos, CURRENT_TIMESTAMP, ultimo_visto), episodios_vistos = ?
       WHERE id_lista = ? AND id_anime = ?
     `;
-    const [result] = await db.execute(query, [episodiosVistos, listaId, animeId]);
+    const [result] = await db.execute(query, [episodiosVistos, episodiosVistos, listaId, animeId]);
     return result.affectedRows;
   }
 
