@@ -22,6 +22,9 @@ AnimeFav es una aplicación web para llevar el seguimiento de los animes que ves
 
 ---
 
+### Cuenta demo
+Para probar la web sin registrarte, entra con `demo@animefav.example` y la contraseña `DemoAnimeFav2026`. Verás el aviso «Estás en modo demo»: puedes crear listas, puntuar y elegir favoritos, pero no cambiar la cuenta, publicar ni seguir a nadie. Es compartida y se reinicia cada día, así que no escribas nada personal.
+
 ## 2. Buscar animes
 
 1. Haz clic en **Buscar** en el menú superior
@@ -133,7 +136,7 @@ Si tu cuenta tiene rol de administrador verás un botón **Admin** en el menú.
 
 Desde el panel puedes:
 - **Dashboard** — ver estadísticas globales de la app y registros por día
-- **Usuarios** — ver todos los usuarios, cambiar su rol, eliminarlos y bloquearlos o desbloquearlos en el foro. Con el rol `demo` una cuenta no puede publicar en el foro
+- **Usuarios** — ver todos los usuarios, cambiar su rol, eliminarlos y bloquearlos o desbloquearlos en el foro. Con el rol `demo` una cuenta no puede publicar, cambiar sus datos ni seguir a nadie, y no tiene perfil público
 - **Reportes** — ver los mensajes reportados y ocultarlos, descartar el reporte, cerrar el hilo o bloquear a su autor. Desde el propio hilo se puede volver a mostrar un mensaje o reabrir el hilo
 - **Reseñas** — ver y eliminar reseñas inapropiadas
 - **Estadísticas** — ver los animes más populares y los usuarios más activos

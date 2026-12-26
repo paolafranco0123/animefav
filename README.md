@@ -2,6 +2,16 @@
 
 AnimeFav es mi proyecto de fin de grado de 2º DAM. Es una aplicación web fullstack para gestionar y seguir series de anime, inspirada en MyAnimeList. Los usuarios pueden buscar animes, añadirlos a listas personalizadas, puntuar, escribir reseñas con sistema de likes y ver estadísticas de su consumo.
 
+## 👀 Pruébala sin registrarte
+
+En **https://animefav.vercel.app** puedes entrar con la cuenta demo:
+
+| Email | Contraseña |
+|---|---|
+| `demo@animefav.example` | `DemoAnimeFav2026` |
+
+Permite navegar, crear listas, puntuar y elegir favoritos. No permite cambiar la cuenta, publicar ni seguir a nadie. Es compartida y vuelve a su estado inicial cada día. Si nadie ha entrado en un rato, la primera carga puede tardar alrededor de un minuto.
+
 ## 💡 ¿Por qué este proyecto?
 
 Soy aficionada al anime y siempre he usado MyAnimeList para llevar el seguimiento de lo que veo. Quise crear mi propia versión aplicando todo lo aprendido en el ciclo: backend con Node.js, frontend con React, base de datos MySQL, Docker y autenticación con JWT.
@@ -47,7 +57,7 @@ Soy aficionada al anime y siempre he usado MyAnimeList para llevar el seguimient
 - Gestión de usuarios: buscar por nombre o email, cambiar rol y eliminar
 - Moderación de reseñas
 - Moderación del foro: reportes pendientes, ocultar mensajes, cerrar hilos y bloquear usuarios del foro
-- Rol `demo`, para enseñar la web con una cuenta que no puede publicar en el foro
+- Rol `demo`, para enseñar la web con una cuenta que no puede publicar ni cambiar sus datos
 - Estadísticas globales: animes más populares, mejor puntuados y usuarios más activos
 
 ## 🐳 Instalación
@@ -128,6 +138,7 @@ Los tests cubren:
 - Comportamiento ante credenciales incorrectas
 - Privacidad: nadie puede abrir ni modificar la lista privada de otro, ni ver su email
 - Foro: nadie edita ni elimina mensajes ajenos, quién puede publicar y moderar, límites de peticiones y HTML malicioso tratado como texto
+- Cuenta demo: rechaza cada acción prohibida, lo que hace no lo ven los demás y el reinicio la deja como estaba
 
 ## 🏗️ Arquitectura del proyecto
 
@@ -161,7 +172,7 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 
 | Tabla | Descripción |
 |---|---|
-| Usuario | Datos de usuario con nombre de usuario único, roles (user/admin), avatar y verificación de email |
+| Usuario | Datos de usuario con nombre de usuario único, roles (user/admin/demo), avatar y verificación de email |
 | Favorito | Anime y personaje favoritos de cada usuario: ID de AniList, nombre e imagen (clave compuesta id_usuario + tipo) |
 | Foro_Hilo | Hilos de cada anime, abiertos o cerrados |
 | Foro_Mensaje | Mensajes de cada hilo, con borrado lógico (visible, eliminado u oculto) |
@@ -185,6 +196,7 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 - **Límite de peticiones** por cuenta al buscar usuarios y al seguir o dejar de seguir (30 por minuto)
 - **Foro**: los mensajes se guardan y se muestran como texto, nunca como HTML; solo se convierten en enlace las direcciones `https`, con `rel="noopener noreferrer nofollow"`. El rol, el bloqueo y la antigüedad de la cuenta (10 minutos) se consultan en la base de datos cada vez que alguien escribe
 - Límites del foro por cuenta: 3 hilos cada 10 minutos, 10 mensajes o ediciones por minuto y 10 reportes por hora
+- **Cuenta demo**: su contraseña es pública, así que el backend solo le deja hacer una lista cerrada de acciones (`modoDemo.js`) y rechaza el resto, incluidas las rutas que se añadan en el futuro. No tiene perfil público, y el título de un anime que guarde lo sustituye la primera cuenta normal que lo use
 - Todas las queries SQL usan **prepared statements** para prevenir inyección SQL
 - Variables sensibles en `.env`, nunca en el repositorio
 - `.env.example` incluido con los nombres de las variables pero sin valores reales
@@ -204,6 +216,8 @@ La base de datos está en 3ª Forma Normal. El esquema incluye las siguientes ta
 **¿Por qué Cloudinary?** Para los avatares necesitaba un lugar donde almacenar las imágenes que suben los usuarios y obtener una URL pública persistente. Cloudinary con multer-storage-cloudinary sube la imagen directamente durante la petición HTTP y devuelve la URL que se guarda en la base de datos.
 
 **¿Por qué optionalAuth?** Algunas rutas necesitan funcionar tanto para usuarios anónimos como para autenticados devolviendo respuestas distintas — las reseñas son el ejemplo principal. En lugar de duplicar el endpoint, creé un middleware propio que verifica el token si existe pero no bloquea la petición si no hay token o es inválido.
+
+**¿Cómo se reinicia la cuenta demo?** Un workflow de GitHub Actions ejecuta cada día `backend/src/scripts/reiniciarDemo.js`. Las tareas programadas de Render son de pago, y las de GitHub son gratis en repositorios públicos. Las credenciales están en los secretos del repositorio y son de un usuario de la base de datos que solo tiene los permisos que necesita el script.
 
 ## 📝 Problemas resueltos durante el desarrollo
 

@@ -31,6 +31,39 @@
 - **Despliegues:** Render publica cada push a `main` que cambie el backend, si pasan los tests de GitHub Actions.
 - **Proxies:** `TRUST_PROXY` debe coincidir con los proxies que hay delante. El registro de Render lo indica tras la primera visita: `✅ Proxies detectados: 3` o `⚠️` con el número correcto.
 
+## Cuenta demo
+
+`.github/workflows/demo.yml` la crea la primera vez y la reinicia cada día (04:17 UTC). Para prepararlo, con la última versión ya en marcha en Render:
+
+**1. Crea en TiDB un usuario solo para esto** (SQL Editor). Cambia `xxxx` por el prefijo de tu usuario `xxxx.root`, y pon una contraseña larga y nueva:
+
+```sql
+CREATE USER 'xxxx.demo_reinicio'@'%' IDENTIFIED BY 'una_contraseña_larga_y_nueva';
+GRANT SELECT, INSERT, UPDATE ON animefav.Usuario TO 'xxxx.demo_reinicio'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON animefav.Anime TO 'xxxx.demo_reinicio'@'%';
+GRANT SELECT, INSERT, DELETE ON animefav.Lista TO 'xxxx.demo_reinicio'@'%';
+GRANT SELECT, INSERT, DELETE ON animefav.Lista_Anime TO 'xxxx.demo_reinicio'@'%';
+GRANT SELECT, INSERT, DELETE ON animefav.Puntuacion TO 'xxxx.demo_reinicio'@'%';
+GRANT SELECT, INSERT, DELETE ON animefav.Favorito TO 'xxxx.demo_reinicio'@'%';
+GRANT SELECT ON animefav.Resenia TO 'xxxx.demo_reinicio'@'%';
+GRANT SELECT ON animefav.Foro_Hilo TO 'xxxx.demo_reinicio'@'%';
+GRANT SELECT ON animefav.Recomendacion TO 'xxxx.demo_reinicio'@'%';
+```
+
+**2. Guarda los secretos en GitHub**, en Settings > Secrets and variables > Actions > New repository secret:
+
+| Secreto | Valor |
+|---|---|
+| `DEMO_DB_HOST` | El mismo `DB_HOST` que en Render |
+| `DEMO_DB_USER` | `xxxx.demo_reinicio` |
+| `DEMO_DB_PASS` | La contraseña del paso 1 |
+
+**3. Lánzalo a mano la primera vez**, en Actions > Reiniciar la cuenta demo > Run workflow. Sirve también para limpiarla en cualquier momento.
+
+Aunque limitado, ese usuario puede leer la tabla `Usuario`, con los emails y los hashes de las contraseñas: trata su contraseña como la de la base de datos. GitHub desactiva los workflows programados de un repositorio público tras 60 días sin actividad; se reactivan desde la pestaña Actions.
+
+En local: `docker compose exec backend node src/scripts/reiniciarDemo.js`.
+
 ## Límites del plan gratuito
 
 - Render apaga el backend tras 15 minutos sin visitas; la siguiente tarda alrededor de un minuto.
