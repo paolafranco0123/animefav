@@ -1,291 +1,113 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@/context/AuthContext';
-import { listasAPI } from '@/lib/api';
-import { nombreLista } from '@/lib/listas';
-import { buscar } from '@/lib/anilist';
-import AvisoAnilist from '@/components/AvisoAnilist';
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { Search, Star, Plus, Loader2, SlidersHorizontal, X } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { SlidersHorizontal, X } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { buscar } from '@/lib/anilist';
+import AnadirALista from '@/components/AnadirALista';
+import AvisoAnilist from '@/components/AvisoAnilist';
+import Boton from '@/components/Boton';
+import Pagina, { Cargando, Titulo, Vacio } from '@/components/Pagina';
+import TarjetaAnime from '@/components/TarjetaAnime';
 
-const TIPOS = [
-  { value: 'TV', label: 'TV' }, { value: 'MOVIE', label: 'Película' }, { value: 'OVA', label: 'OVA' },
-  { value: 'SPECIAL', label: 'Especial' }, { value: 'ONA', label: 'ONA' },
+const opcion = (valor, texto = String(valor)) => ({ valor: String(valor), texto });
+const FILTROS = [
+  { clave: 'tipo', nombre: 'Tipo', todos: 'Todos', opciones: [opcion('TV'), opcion('MOVIE', 'Película'), opcion('OVA'), opcion('SPECIAL', 'Especial'), opcion('ONA')] },
+  { clave: 'estado', nombre: 'Estado', todos: 'Todos', opciones: [opcion('RELEASING', 'En emisión'), opcion('FINISHED', 'Finalizado'), opcion('NOT_YET_RELEASED', 'Próximamente')] },
+  { clave: 'anio', nombre: 'Año', todos: 'Todos', opciones: Array.from({ length: 35 }, (_, i) => opcion(new Date().getFullYear() - i)) },
+  { clave: 'puntuacionMin', nombre: 'Nota mínima', todos: 'Sin mínimo', opciones: [9, 8, 7, 6, 5].map((n) => opcion(n, `${n} o más`)) },
+  { clave: 'genero', nombre: 'Género', todos: 'Todos', opciones: ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'].map((g) => opcion(g)) },
 ];
-const ESTADOS = [
-  { value: 'RELEASING', label: 'En emisión' }, { value: 'FINISHED', label: 'Finalizado' }, { value: 'NOT_YET_RELEASED', label: 'Próximamente' },
-];
-const GENEROS = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'];
-const AÑOS = Array.from({ length: 35 }, (_, i) => 2026 - i);
-const PUNTUACIONES = [9, 8, 7, 6, 5];
+const SIN_FILTROS = Object.fromEntries(FILTROS.map(({ clave }) => [clave, '']));
+const MINIMO = 3; // letras para buscar
 
 export default function SearchPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [selectedAnime, setSelectedAnime] = useState(null);
-  const [selectedList, setSelectedList] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
-  const queryClient = useQueryClient();
-
-  const [filters, setFilters] = useState({
-    tipo: '',
-    estado: '',
-    año: '',
-    puntuacionMin: '',
-    genero: ''
-  });
+  const [texto, setTexto] = useState('');
+  const [busqueda, setBusqueda] = useState('');
+  const [filtros, setFiltros] = useState(SIN_FILTROS);
+  const [verFiltros, setVerFiltros] = useState(false);
+  const [elegido, setElegido] = useState(null); // el anime que se va a añadir a una lista
 
   useEffect(() => {
     if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
 
-  const hasFilters = Object.values(filters).some(v => v !== '');
-
-  const { data: results, isLoading: searching, error, refetch } = useQuery({
-  queryKey: ['search', search, filters],
-  queryFn: () => buscar(search, { ...filters, anio: filters.año }),
-  enabled: search.length > 2 || hasFilters
-});
-
-  const { data: listas } = useQuery({
-    queryKey: ['listas'],
-    queryFn: () => listasAPI.getAll().then(r => r.data),
-    enabled: !!user
+  const activos = FILTROS.filter(({ clave }) => filtros[clave]);
+  const puedeBuscar = busqueda.length >= MINIMO || (!busqueda && activos.length > 0);
+  const { data: animes, isLoading, error, refetch } = useQuery({
+    queryKey: ['search', busqueda, filtros],
+    queryFn: () => buscar(busqueda, filtros),
+    enabled: puedeBuscar
   });
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    setSearch(query);
-  };
-
-  const clearFilter = (key) => setFilters(f => ({ ...f, [key]: '' }));
-  const clearAllFilters = () => setFilters({ tipo: '', estado: '', año: '', puntuacionMin: '', genero: '' });
-
-  const handleAdd = async () => {
-    if (!selectedList) { toast.error('Selecciona una lista'); return; }
-    try {
-      await listasAPI.addAnime(selectedList, selectedAnime);
-      toast.success(`"${selectedAnime.titulo}" añadido`);
-      setSelectedAnime(null);
-      setSelectedList('');
-      queryClient.invalidateQueries(['listas']);
-    } catch {
-      toast.error('No se pudo añadir — quizás ya está en esa lista');
-    }
-  };
+  const cambiar = (clave, valor) => setFiltros((antes) => ({ ...antes, [clave]: valor }));
 
   if (loading || !user) return null;
-const animes = results || [];
 
   return (
-    <main className="min-h-screen bg-gray-950">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-2xl font-black text-white mb-6">Buscar anime</h1>
+    <Pagina>
+      <Titulo>Buscar anime</Titulo>
 
-        {/* Barra de búsqueda */}
-        <form onSubmit={handleSearch} className="flex gap-3 mb-4">
-          <div className="relative flex-1">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
-            <input
-              type="text"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Busca por título..."
-              className="w-full bg-gray-900 border border-gray-800 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-600 text-sm focus:outline-none focus:border-rose-500/50 transition-colors"
-            />
-          </div>
-          <button type="submit" className="bg-rose-600 hover:bg-rose-700 text-white font-medium px-6 py-3 rounded-xl text-sm transition-colors">
-            Buscar
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowFilters(!showFilters)}
-            className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-colors border ${
-              showFilters || hasFilters
-                ? 'bg-rose-600/20 border-rose-500/50 text-rose-400'
-                : 'bg-gray-900 border-gray-800 text-gray-400 hover:border-gray-700'
-            }`}
-          >
-            <SlidersHorizontal size={16} />
-            Filtros
-            {hasFilters && <span className="bg-rose-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">{Object.values(filters).filter(v => v).length}</span>}
-          </button>
-        </form>
+      <form role="search" onSubmit={(e) => { e.preventDefault(); setBusqueda(texto.trim()); }} className="flex flex-wrap gap-3">
+        <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Título" placeholder="Busca por título..." className="campo flex-1 basis-full sm:basis-64" />
+        <Boton type="submit" className="flex-1 sm:flex-none">Buscar</Boton>
+        <Boton variante={verFiltros ? 'papel' : 'linea'} aria-expanded={verFiltros} aria-controls="filtros" onClick={() => setVerFiltros(!verFiltros)} className="flex-1 sm:flex-none">
+          <SlidersHorizontal size={18} aria-hidden="true" /> Filtros{activos.length > 0 && ` (${activos.length})`}
+        </Boton>
+      </form>
 
-        {/* Panel de filtros */}
-        {showFilters && (
-          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5 mb-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-white font-bold text-sm">Filtros</h3>
-              {hasFilters && (
-                <button onClick={clearAllFilters} className="text-gray-500 hover:text-rose-400 text-xs transition-colors">
-                  Limpiar todo
-                </button>
-              )}
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-              <div>
-                <label className="text-gray-600 text-xs mb-1.5 block">Tipo</label>
-                <select
-                  value={filters.tipo}
-                  onChange={e => setFilters(f => ({ ...f, tipo: e.target.value }))}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-rose-500/50"
-                >
-                  <option value="">Todos</option>
-                  {TIPOS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="text-gray-600 text-xs mb-1.5 block">Estado</label>
-                <select
-                  value={filters.estado}
-                  onChange={e => setFilters(f => ({ ...f, estado: e.target.value }))}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-rose-500/50"
-                >
-                  <option value="">Todos</option>
-                  {ESTADOS.map(e => <option key={e.value} value={e.value}>{e.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="text-gray-600 text-xs mb-1.5 block">Año</label>
-                <select
-                  value={filters.año}
-                  onChange={e => setFilters(f => ({ ...f, año: e.target.value }))}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-rose-500/50"
-                >
-                  <option value="">Todos</option>
-                  {AÑOS.map(a => <option key={a} value={a}>{a}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="text-gray-600 text-xs mb-1.5 block">Puntuación mínima</label>
-                <select
-                  value={filters.puntuacionMin}
-                  onChange={e => setFilters(f => ({ ...f, puntuacionMin: e.target.value }))}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-rose-500/50"
-                >
-                  <option value="">Sin mínimo</option>
-                  {PUNTUACIONES.map(p => <option key={p} value={p}>+{p} ⭐</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="text-gray-600 text-xs mb-1.5 block">Género</label>
-                <select
-                  value={filters.genero}
-                  onChange={e => setFilters(f => ({ ...f, genero: e.target.value }))}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-rose-500/50"
-                >
-                  <option value="">Todos</option>
-                  {GENEROS.map(g => <option key={g} value={g}>{g}</option>)}
-                </select>
-              </div>
-            </div>
-
-            {/* Filtros activos */}
-            {hasFilters && (
-              <div className="flex flex-wrap gap-2 mt-4">
-                {filters.tipo && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">{TIPOS.find(t => t.value === filters.tipo)?.label} <X size={10} className="cursor-pointer" onClick={() => clearFilter('tipo')} /></span>}
-                {filters.estado && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">{ESTADOS.find(e => e.value === filters.estado)?.label} <X size={10} className="cursor-pointer" onClick={() => clearFilter('estado')} /></span>}
-                {filters.año && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">{filters.año} <X size={10} className="cursor-pointer" onClick={() => clearFilter('año')} /></span>}
-                {filters.puntuacionMin && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">+{filters.puntuacionMin}⭐ <X size={10} className="cursor-pointer" onClick={() => clearFilter('puntuacionMin')} /></span>}
-                {filters.genero && <span className="bg-rose-600/20 text-rose-400 text-xs px-2.5 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1">{filters.genero} <X size={10} className="cursor-pointer" onClick={() => clearFilter('genero')} /></span>}
-              </div>
-            )}
-          </div>
-        )}
-
-        {searching && (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 size={32} className="text-rose-500 animate-spin" />
-          </div>
-        )}
-
-        {!searching && animes.length > 0 && (
-          <>
-            <p className="text-gray-600 text-xs mb-4">{animes.length} resultados</p>
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
-              {animes.map(anime => (
-                <div
-                  key={anime.anilist_id}
-                  className="group relative bg-gray-900 rounded-xl overflow-hidden border border-gray-800 hover:border-rose-500/40 transition-all duration-300 hover:-translate-y-1"
-                >
-                  <div className="relative aspect-[2/3] overflow-hidden cursor-pointer" onClick={() => router.push(`/anime/${anime.anilist_id}`)}>
-                    <img src={anime.imagen} alt={anime.titulo} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                    {anime.score && (
-                      <div className="absolute top-2 right-2 bg-gray-950/80 text-yellow-400 text-xs font-bold px-2 py-1 rounded-lg flex items-center gap-1">
-                        <Star size={10} fill="currentColor" /> {anime.score}
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-2">
-                    <h3 className="text-white text-xs font-semibold line-clamp-2 leading-tight cursor-pointer hover:text-rose-400" onClick={() => router.push(`/anime/${anime.anilist_id}`)}>{anime.titulo}</h3>
-                    {anime.episodios > 0 && <p className="text-gray-500 text-xs mt-0.5">{anime.episodios} eps</p>}
-                  </div>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setSelectedAnime(anime); }}
-                    className="absolute bottom-2 right-2 bg-rose-600 hover:bg-rose-500 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all shadow-lg"
-                  >
-                    <Plus size={12} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {error && <AvisoAnilist error={error} onReintentar={refetch} />}
-
-        {!searching && !error && (search || hasFilters) && animes.length === 0 && (
-          <div className="text-center py-20 text-gray-600">No se encontraron resultados</div>
-        )}
-
-        {!search && !hasFilters && (
-  <div className="text-center py-20 text-gray-700 text-sm">Busca por título o usa los filtros</div>
-)}
+      <div id="filtros" hidden={!verFiltros} className="mt-4 p-5 bg-panel border-4 border-white">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+          {FILTROS.map(({ clave, nombre, todos, opciones }) => (
+            <label key={clave} className="grid gap-1.5 min-w-0 font-bold last:col-span-2 lg:last:col-span-1">
+              {nombre}
+              <select value={filtros[clave]} onChange={(e) => cambiar(clave, e.target.value)} className="campo w-full bg-tinta cursor-pointer">
+                <option value="">{todos}</option>
+                {opciones.map(({ valor, texto: t }) => <option key={valor} value={valor}>{t}</option>)}
+              </select>
+            </label>
+          ))}
+        </div>
       </div>
 
-      {selectedAnime && (
-        <div className="fixed inset-0 bg-gray-950/80 backdrop-blur-sm flex items-center justify-center z-50 px-4">
-          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
-            <div className="flex gap-4 mb-6">
-              <img src={selectedAnime.imagen} alt={selectedAnime.titulo} className="w-16 h-24 object-cover rounded-lg shrink-0" />
-              <div>
-                <h3 className="text-white font-bold text-sm leading-tight mb-1">{selectedAnime.titulo}</h3>
-                {selectedAnime.score && (
-                  <div className="flex items-center gap-1 text-yellow-400 text-xs">
-                    <Star size={10} fill="currentColor" /> {selectedAnime.score}
-                  </div>
-                )}
-                {selectedAnime.episodios > 0 && <p className="text-gray-500 text-xs mt-1">{selectedAnime.episodios} episodios</p>}
-              </div>
-            </div>
-            <label className="block text-xs text-gray-400 mb-2 uppercase tracking-wider">Añadir a lista</label>
-            <select
-              value={selectedList}
-              onChange={e => setSelectedList(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-rose-500/50 mb-4"
-            >
-              <option value="">Selecciona una lista...</option>
-              {listas?.map(lista => (
-                <option key={lista.id_lista} value={lista.id_lista}>{nombreLista(lista.nombre)}</option>
-              ))}
-            </select>
-            <div className="flex gap-3">
-              <button onClick={() => { setSelectedAnime(null); setSelectedList(''); }} className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 font-medium py-2.5 rounded-xl text-sm transition-colors">
-                Cancelar
+      {activos.length > 0 && (
+        <ul aria-label="Filtros activos" className="flex flex-wrap items-center gap-2 mt-4">
+          {activos.map(({ clave, nombre, opciones }) => (
+            <li key={clave}>
+              <button type="button" onClick={() => cambiar(clave, '')} aria-label={`Quitar el filtro ${nombre}`} className="inline-flex items-center gap-2 min-h-11 px-3 bg-white text-tinta font-bold hover:bg-rosa transition-colors">
+                {nombre}: {opciones.find((o) => o.valor === filtros[clave])?.texto} <X size={16} strokeWidth={3} aria-hidden="true" />
               </button>
-              <button onClick={handleAdd} className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-medium py-2.5 rounded-xl text-sm transition-colors">
-                Añadir
-              </button>
-            </div>
-          </div>
-        </div>
+            </li>
+          ))}
+          <li><button type="button" onClick={() => setFiltros(SIN_FILTROS)} className="enlace ml-2">Quitar todos</button></li>
+        </ul>
       )}
-    </main>
+
+      <div className="mt-8" aria-live="polite">
+        {!puedeBuscar ? (
+          <Vacio titulo={busqueda ? 'Escribe un poco más' : '¿Qué te apetece ver?'}>
+            <p className="text-humo font-medium">{busqueda ? `Hacen falta al menos ${MINIMO} letras para buscar.` : 'Busca por título o usa los filtros.'}</p>
+          </Vacio>
+        ) : isLoading ? <Cargando />
+          : error ? <AvisoAnilist error={error} onReintentar={refetch} />
+          : !animes?.length ? (
+            <Vacio titulo="No se encontraron resultados">
+              <p className="text-humo font-medium">{activos.length ? 'Prueba con otro título o quita algún filtro.' : 'Prueba con otro título o con el nombre en inglés o japonés.'}</p>
+            </Vacio>
+          ) : (
+            <>
+              <p className="mb-4 text-humo font-medium">{animes.length} {animes.length === 1 ? 'resultado' : 'resultados'}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-x-5 gap-y-8">
+                {animes.map((anime) => <TarjetaAnime key={anime.anilist_id} anime={anime} onAnadir={setElegido} />)}
+              </div>
+            </>
+          )}
+      </div>
+
+      <AnadirALista anime={elegido} onCerrar={() => setElegido(null)} />
+    </Pagina>
   );
 }

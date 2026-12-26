@@ -11,7 +11,7 @@ test('busca un anime y abre su detalle', async ({ entrarComo }) => {
   await page.goto('/search');
   await buscar(page, 'faro');
 
-  await expect(page.getByText('1 resultados')).toBeVisible();
+  await expect(page.getByText('1 resultado', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: COCINA.titulo })).toHaveCount(0);
   await page.getByRole('heading', { name: FARO.titulo }).click();
 
@@ -28,4 +28,16 @@ test('avisa cuando la búsqueda no encuentra nada', async ({ entrarComo }) => {
   await page.goto('/search');
   await buscar(page, 'titulo que no existe');
   await expect(page.getByText('No se encontraron resultados')).toBeVisible();
+});
+
+test('filtra por tipo y se puede quitar el filtro', async ({ entrarComo }) => {
+  const { page } = await entrarComo('Buscadora');
+  await page.goto('/search');
+  await page.getByRole('button', { name: 'Filtros' }).click();
+  await page.getByLabel('Tipo').selectOption({ label: 'Película' });
+  await expect(page.getByText('1 resultado', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'E2E Tren de Medianoche' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Quitar el filtro Tipo' }).click();
+  await expect(page.getByText('Busca por título o usa los filtros.')).toBeVisible();
 });
