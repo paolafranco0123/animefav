@@ -2,9 +2,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, Globe, Loader2, Lock, Trash2 } from 'lucide-react';
+import { ChevronLeft, Globe, Loader2, Lock, Star, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { listasAPI } from '@/lib/api';
+import { listasAPI, puntuacionesAPI } from '@/lib/api';
 import { colorLista, contarAnimes, nombreLista, porUltimoVisto } from '@/lib/listas';
 import { useDatosAnime } from '@/lib/useDatosAnime';
 import { useAccionLista, useCambiosEnListas, useOrdenFijo } from '@/lib/useListas';
@@ -20,6 +20,7 @@ const ORDENES = {
   vistos: { nombre: 'Vistos hace poco', comparar: porUltimoVisto },
   titulo: { nombre: 'Título', comparar: (a, b) => a.titulo.localeCompare(b.titulo, 'es') },
   progreso: { nombre: 'Más avanzados', comparar: (a, b) => b.avance - a.avance },
+  nota: { nombre: 'Tu nota', comparar: (a, b) => b.nota - a.nota },
 };
 const sinAcentos = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const campo = 'min-h-11 min-w-0 px-3 bg-panel border-2 border-linea focus:border-white outline-none font-medium placeholder:text-humo';
@@ -63,6 +64,11 @@ function Tarjeta({ anime, lista, otras, color, cambios }) {
     <article className="relative flex flex-col gap-3 min-w-0">
       <Vineta imagen={anime.imagen_portada} alt={anime.titulo} color={color} encuadre="center" className="aspect-[2/3]">
         {!SIN_AVISOS.includes(lista.nombre) && <AvisoEmision aviso={anime.aviso} />}
+        {anime.nota > 0 && (
+          <p role="img" aria-label={`Tu nota: ${anime.nota}`} className="absolute right-0 bottom-0 flex items-center gap-1.5 bg-rosa text-tinta border-t-4 border-l-4 border-white px-2.5 py-1.5 font-titulo text-lg leading-none">
+            <Star size={16} fill="currentColor" aria-hidden="true" />{anime.nota}
+          </p>
+        )}
       </Vineta>
       {meta
         ? <BarraEpisodios titulo={anime.titulo} vistos={completada ? meta : anime.episodios_vistos} total={meta} tramos={13} className="h-4" />
@@ -123,6 +129,8 @@ export default function ListaAbierta({ lista, listas }) {
 
   const { datosDe, cargado, error: errorFichas, refetch: repetirFichas } = useDatosAnime(data);
 
+  const { data: notas } = useQuery({ queryKey: ['my-ratings'], queryFn: () => puntuacionesAPI.getMyRatings().then((r) => r.data) });
+
   const privacidad = useAccionLista((publica) => listasAPI.setPrivacidad(lista.id_lista, publica), {
     exito: (publica) => (publica ? 'Ahora la lista es pública' : 'Ahora la lista es privada'),
     fallo: 'No se pudo cambiar la privacidad'
@@ -130,9 +138,9 @@ export default function ListaAbierta({ lista, listas }) {
 
   const animes = data?.map((a) => {
     const datos = datosDe(a);
-    return { ...a, ...datos, avance: datos.meta ? Math.min(100, Math.round((a.episodios_vistos / datos.meta) * 100)) : 0 };
+    return { ...a, ...datos, nota: notas?.find((n) => n.id_anime === a.id_anime)?.valor || 0, avance: datos.meta ? Math.min(100, Math.round((a.episodios_vistos / datos.meta) * 100)) : 0 };
   });
-  const visibles = useOrdenFijo(animes, ORDENES[orden].comparar, `${orden} ${cargado}`)
+  const visibles = useOrdenFijo(animes, ORDENES[orden].comparar, `${orden} ${cargado} ${Boolean(notas)}`)
     ?.filter((a) => sinAcentos(a.titulo).includes(sinAcentos(busqueda.trim())));
 
   const color = colorLista(lista);
