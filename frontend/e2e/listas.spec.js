@@ -1,5 +1,5 @@
 import { test, expect, guardarEnWatching } from './apoyo';
-import { API, COCINA, FARO } from './entorno';
+import { API, COCINA, FARO, RADIO } from './entorno';
 import { averiarAnilist } from './anilist';
 
 // Guarda los animes en «Viendo» (Watching en la base de datos) y abre esa lista desde la página de listas.
@@ -213,7 +213,7 @@ test('busca y ordena dentro de una lista', async ({ entrarComo, request }) => {
   await expect(page.getByText('Ningún anime de esta lista coincide con «nada de esto».')).toBeVisible();
 });
 
-test('crea una lista con color, la renombra y pide confirmación antes de eliminarla', async ({ entrarComo }) => {
+test('crea una lista con color, le cambia el nombre y el color, y pide confirmación antes de eliminarla', async ({ entrarComo }) => {
   const { page } = await entrarComo('Creadora');
   await page.goto('/lists');
   await page.getByRole('button', { name: 'Nueva lista' }).click();
@@ -223,9 +223,15 @@ test('crea una lista con color, la renombra y pide confirmación antes de elimin
   await expect(page.getByRole('link', { name: 'Para el tren' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Editar la lista Para el tren' }).click();
+  await expect(page.getByRole('radio', { name: 'Verde' })).toBeChecked();
   await page.getByLabel('Nuevo nombre de la lista').fill('Para el avión');
-  await page.getByLabel('Nuevo nombre de la lista').press('Enter');
+  await page.getByRole('radio', { name: 'Naranja' }).check({ force: true });
+  await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByRole('link', { name: 'Para el avión' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Editar la lista Para el avión' }).click();
+  await expect(page.getByRole('radio', { name: 'Naranja' })).toBeChecked();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
 
   await page.getByRole('button', { name: 'Eliminar la lista Para el avión' }).click();
   await page.getByRole('button', { name: 'Cancelar' }).click();
@@ -233,4 +239,76 @@ test('crea una lista con color, la renombra y pide confirmación antes de elimin
   await page.getByRole('button', { name: 'Eliminar la lista Para el avión' }).click();
   await page.getByRole('button', { name: 'Eliminar', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Para el avión' })).toHaveCount(0);
+});
+
+test('pone en grande el último que se ha visto, sin moverlo mientras se pulsa', async ({ entrarComo, request }) => {
+  const { page, token } = await entrarComo('Constante');
+  await guardarEnWatching(request, token, [FARO, COCINA]);
+  await page.goto('/lists');
+  const titulos = page.getByRole('region', { name: 'Viendo ahora' }).getByRole('heading', { level: 3 });
+  await expect(titulos).toHaveCount(2);
+  const [, segundo] = await titulos.allTextContents();
+  const anime = [FARO, COCINA].find(({ titulo }) => titulo === segundo);
+
+  await page.waitForTimeout(1100); // la base de datos guarda la hora con segundos
+  const guardado = page.waitForResponse((r) => r.url().endsWith('/progress') && r.ok());
+  await sumar(page, anime).click();
+  await guardado;
+  await expect(titulos.nth(1)).toHaveText(segundo);
+  await page.reload();
+  await expect(titulos.first()).toHaveText(segundo);
+});
+
+test('avisa de los episodios sin ver y, al día, de cuándo sale el siguiente', async ({ entrarComo, request }) => {
+  const { page, token } = await entrarComo('Puntual');
+  await page.clock.setFixedTime(new Date('2026-12-29T12:00:00Z')); // el tercero sale el domingo 3 de enero
+  await guardarEnWatching(request, token, [RADIO], 1);
+  await page.goto('/lists');
+  await expect(page.getByText('1 sin ver')).toBeVisible();
+  await expect(page.getByText('de 2 emitidos')).toBeVisible();
+  await expect(progreso(page, RADIO)).toHaveAttribute('aria-valuemax', '2');
+  await sumar(page, RADIO).click();
+  await expect(page.getByText('Nuevo el domingo')).toBeVisible();
+  // Sigue en emisión: estar al día no es haberlo terminado
+  await expect(page.getByRole('button', { name: 'Pasar a Completado' })).toHaveCount(0);
+});
+
+test('enseña la nota en la portada y ordena por ella', async ({ entrarComo, request }) => {
+  const usuaria = await entrarComo('Crítica');
+  const { page } = usuaria;
+  await abrirLista(usuaria, request, [FARO, COCINA]);
+  await expect(page.getByRole('img', { name: /^Tu nota/ })).toHaveCount(0);
+  await page.goto(`/anime/${COCINA.id}`);
+  await page.getByRole('button', { name: 'Puntuar con 9', exact: true }).click();
+  await expect(page.getByText('Puntuación guardada')).toBeVisible();
+  await page.goto('/lists');
+  await page.getByRole('link', { name: 'Abrir Viendo' }).click();
+  await expect(page.getByRole('img', { name: 'Tu nota: 9' })).toBeVisible();
+  await page.getByLabel('Ordenar').selectOption('nota');
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([COCINA.titulo, FARO.titulo]);
+});
+
+test('«¿Qué veo hoy?» elige un pendiente y lo pasa a «Viendo»', async ({ entrarComo, request }) => {
+  const { page, token } = await entrarComo('Dudosa');
+  await guardarEnWatching(request, token, [FARO, COCINA]);
+  const headers = { Authorization: `Bearer ${token}` };
+  const listas = await (await request.get(`${API}/listas`, { headers })).json();
+  const id = (nombre) => listas.find((l) => l.nombre === nombre).id_lista;
+  for (const { id_anime } of await (await request.get(`${API}/listas/${id('Watching')}/animes`, { headers })).json()) {
+    await request.patch(`${API}/listas/${id('Watching')}/animes/${id_anime}/mover`, { headers, data: { destino: id('Plan to Watch') } });
+  }
+
+  await page.goto(`/lists?open=${id('Plan to Watch')}`);
+  await page.getByRole('button', { name: '¿Qué veo hoy?' }).click();
+  const elegido = page.getByRole('dialog').getByRole('heading');
+  const primero = await elegido.textContent();
+  await page.getByRole('button', { name: 'Otro' }).click();
+  await expect(elegido).not.toHaveText(primero);
+  const segundo = await elegido.textContent();
+  await page.getByRole('button', { name: 'Empezar a verlo' }).click();
+  await expect(page.getByText(`${segundo} está ahora en Viendo`)).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: segundo })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Volver a mis listas' }).click();
+  await expect(page.getByRole('region', { name: 'Viendo ahora' }).getByRole('link', { name: segundo })).toBeVisible();
 });

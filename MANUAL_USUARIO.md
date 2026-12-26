@@ -80,17 +80,22 @@ Tienes 5 listas creadas automáticamente:
 4. Ya aparece en tu perfil y en el selector al añadir animes
 
 ### Seguimiento de episodios
-En **Listas**, los tres primeros animes de «Viendo» salen en grande: pulsa **+1** cada vez que veas un episodio. Al llegar al último, la web te ofrece pasarlo a «Completado».
+En **Listas**, los tres últimos animes que has visto de «Viendo» salen en grande: pulsa **+1** cada vez que veas un episodio. Al llegar al último, la web te ofrece pasarlo a «Completado».
 
 Dentro de cualquier lista también puedes escribir el número de episodios y pulsar Intro.
+
+En los animes en emisión verás cuántos episodios tienes sin ver o, si estás al día, cuándo sale el siguiente.
+
+### ¿Qué veo hoy?
+En «Pendiente», este botón elige un anime al azar. Pulsa **Otro** si no te convence o **Empezar a verlo** para pasarlo a «Viendo».
 
 ### Mover, quitar, buscar y ordenar
 - **Mover a** pasa un anime a otra lista y conserva los episodios vistos. En «Completado» se marcan todos
 - El botón de la papelera lo quita de la lista
 - Después de mover o quitar tienes 8 segundos para pulsar **Deshacer**
-- Arriba puedes buscar por título y ordenar por fecha en que lo añadiste, título o progreso
+- Arriba puedes buscar por título y ordenar por fecha en que lo añadiste, por lo último que viste, por título, por progreso o por tu nota, que aparece en la portada
 
-### Cambiar el nombre o eliminar una lista
+### Cambiar el nombre o el color de una lista, o eliminarla
 Solo se puede en las listas que creas tú, con los botones del lápiz y la papelera. Eliminar una lista no se puede deshacer, por eso se pide confirmación.
 
 ### Listas públicas y privadas

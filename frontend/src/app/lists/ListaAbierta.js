@@ -51,7 +51,7 @@ function Episodios({ anime, total, onGuardar }) {
         }}
         className="w-14 min-h-11 bg-panel border-2 border-linea focus:border-white outline-none text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
       />
-      <span className="text-humo">/{total || '?'}</span>
+      <span className="text-humo">/{anime.meta || '?'}</span>
     </div>
   );
 }
